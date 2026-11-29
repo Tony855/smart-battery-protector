@@ -1,4 +1,4 @@
-# Project Status — 2026-11-27
+# Project Status — 2026-11-29
 
 ## Requirements baseline
 - 12V/24V automatic recognition target; operating windows remain preliminary pending vehicle-envelope evidence.
@@ -24,28 +24,37 @@
 - BLE protocol validator checks the voltage-class enum against the C header and both client-facing BLE documents.
 - Standalone audit writer preserves validation-before-database-access while supporting cursor-scoped transactional audit inserts.
 
-## Branch / validation state
-- main remains unchanged by audit batches; no PR was merged.
-- PR #8 is open/unmerged on audit/2026-11-20-safety-hardening. The current head SHA and CI state are checked live, not hard-coded here.
-- Main has no attached commit status contexts; PR checks do not imply main was validated.
-- Branch protection and required checks remain absent on both visible branches.
+## Branch / validation state (checked 2026-11-29)
+- Main: `cc309fa69e49dab4ca53a8c71ee8c73524bcb95c`; audit branch: `audit/2026-11-20-safety-hardening`.
+- PR #8 remains open/unmerged. Current head: `f5faa3243a1044bdb8902edc1aebf3b5ec05e42d`.
+- PR #8 has 126 commits and 91 changed files. It is reported mergeable. No review submissions or review threads were returned.
+- Main's current SHA has no Check Runs or commit status contexts.
+- Rulesets API returned an empty array. Branch-protection endpoint returned 403 Resource not accessible by integration; branch protection and required-check enforcement therefore cannot be confirmed (not asserted absent).
+- Three latest-head PR workflow runs on 2026-11-28 passed: Host Safety 46091087553, Backend 46091087571, Firmware 46091087649. Combined commit status has no contexts; the workflow runs are the actual evidence.
+- Latest firmware artifact (run 46091087649, artifact 15241456033) is 419,701 bytes. Downloaded ZIP SHA-256 matched GitHub digest `c0432dfb062e143d2b8b1a86fd4248594bb36b440dad134f09d9e3d909184316`. Application binary is 667,120 bytes; OTA slot is 1,900,544 bytes (35.1% occupied). Artifact was inspected but not flashed or released.
+- Main daily schedules are not confirmed active. GitHub scheduled workflows execute from the default branch; PR schedules do not activate them on main.
 
 ## Audit batches
 - Batch 27 added NVS size-query, data-read and post-commit readback failure injection. Host mocks are not physical flash power-cut evidence.
-- Batch 28 added daily firmware, backend and host-safety schedules at 01:15, 01:20 and 01:25 UTC. Scheduled GitHub Actions runs only from the default branch; these schedules are not active until changes reach main.
-- Batch 29 adds MQTT contract drift tests (topic, transport/ACL, command safety and unit assertions). It is contract testing only; MQTT runtime is absent.
-- Batch 30 corrects the initial BootDiagnostics reason bitmask and aligns BLE JSON keys, UUIDs, permissions and diagnostics documentation.
+- Batch 28 added daily firmware, backend and host-safety schedules at 01:15, 01:20 and 01:25 UTC; they only become active when the workflow files are on the default branch.
+- Batch 29 adds MQTT contract drift tests; contract testing only, MQTT runtime is absent.
+- Batch 30 corrects BootDiagnostics reason bitmask and aligns BLE JSON keys, UUIDs, permissions and diagnostics documentation.
 - Batch 31 adds transactional audit rows to device-claim and member add/revoke operations.
-- Batch 32 expands host safety gate negative-case tests for invalid action enum, over-current and invalid actuator feedback (host-only evidence).
-- Batch 33 expands sensor conversion boundary/invalid-input tests (host-only evidence).
+- Batch 32 expands host safety gate negative-case tests for invalid action enum, over-current and invalid actuator feedback.
+- Batch 33 expands sensor conversion boundary/invalid-input tests.
 - Batch 34 expands NVS mock regression coverage for identical-generation duplicates, truncated slots, corrupt legacy data and recovery behavior; physical flash tests remain unperformed.
-- Batch 35 adds NVS mock post-commit CRC corruption injection and recovery tests; this remains host-model evidence only.
-- Batch 36 adds controller low-voltage/recovery qualification timer rollover regression coverage across uint32 millisecond wrap (host-only).
-- Batch 37 adds voltage-classifier stability timer wraparound regression coverage (host-only); classification windows remain preliminary.
-- Batch 38 bounds controller and classifier qualification intervals to 1,000–600,000 ms and adds invalid-duration fail-closed regression coverage (host-only).
+- Batch 35 adds NVS mock post-commit CRC corruption injection and recovery tests; host-model evidence only.
+- Batch 36 adds controller qualification timer rollover regression coverage across uint32 millisecond wrap.
+- Batch 37 adds voltage-classifier stability timer wraparound coverage; classification windows remain preliminary.
+- Batch 38 bounds controller and classifier qualification intervals to 1,000–600,000 ms and adds invalid-duration fail-closed tests.
 - Batch 39 rejects non-finite INA228 current conversion results without modifying caller output and makes device event, last-seen and audit writes atomic with route-level rollback tests.
 - Batch 40 corrects BLE voltage-class numeric values to 0/12/24, adds C-header-to-documentation validation, and updates the PostgreSQL migration guide through migration 009.
-- Batch 41 restores standalone audit classification validation before database connection creation after CI exposed a regression; the backend workflow must confirm the fix on the latest head.
+- Batch 41 restores standalone audit classification validation before database connection creation after CI exposed a regression.
+- Batch 42 enforces active user status in device-list, device-data and member-management authorization queries.
+- Batch 43 adds PostgreSQL integration coverage against active, locked and deleted users with active bindings.
+- Batch 44 reuses the shared active-user/device-binding gate for telemetry history and adds route-level regression coverage.
+- Batch 45 records full-repository audit, preceding-head CI validation and artifact evidence; lifecycle access policy for suspended/retired devices was left unresolved.
+- Batch 46 (2026-11-29) reviewed the current full tree and key backend, firmware, hardware, protocol, deployment and CI paths; latest-head PR checks were verified and the firmware artifact downloaded/hash-checked. No new code defect was confirmed safe to fix without a product policy or hardware decision. Status documentation was corrected.
 
 ## Current full-repository findings / remaining work
 - Native KiCad electrical schematic, real footprints, routed copper, ERC/DRC, Gerbers and drill files are not released.
@@ -56,6 +65,8 @@
 - BLE telemetry and boot diagnostics are currently unauthenticated and unencrypted; no GATT writes/commands exist. Commercial deployment requires an approved privacy/security design.
 - Device Ed25519 key generation, secure-element injection and public-key enrollment remain unimplemented.
 - Physical NVS power-loss/endurance, HIL, vehicle, environmental, EMC, thermal, certification and production tests have not been executed.
+- CI actions are version-tag referenced rather than pinned to immutable commit SHAs; this is a supply-chain-hardening opportunity, not a confirmed vulnerability.
+- Migration 008's temperature check is NOT VALID to avoid scanning legacy rows during migration; existing values require review before validation.
 
 ## Critical safety boundaries
 - Current firmware is monitor-only; no physical actuator output is implemented.
@@ -67,14 +78,3 @@
 
 ## Release rule
 Do not claim automotive suitability, current rating, safety certification, production readiness, OTA readiness or vehicle compatibility without objective design and verification evidence.
-
-
-- Batch 42: enforce active user status in device-list, device-data and member-management authorization queries; add regression tests. Backend CI pending.
-
-
-- Batch 43: the PostgreSQL migration integration test now exercises actual device authorization helpers against active, locked and deleted users with active bindings; locked/deleted subjects must be rejected with 404. Latest CI is pending.
-
-- Batch 44: telemetry-history authorization now reuses the shared active-user/device-binding gate; added route-level regression test. This closes the locked/deleted account bypass found during whole-repository follow-up.
-
-
-- Batch 45 (2026-11-28): revalidated PR head `a30f865d` via Host Safety, Backend and Firmware workflows; Host Safety passed, Backend reported 83 passed with one warning and pip-audit clean, OpenAPI and Docker build passed, ESP-IDF build and partition/default checks passed. Artifact ZIP SHA-256: `3011d6b6bc7897e16335f003463f6128883b4b3112930fbbaacac849345280fd`. No hardware/OTA operation was performed. Lifecycle-status access policy (suspended/retired devices) is recorded as an unresolved product decision in Batch 45.
