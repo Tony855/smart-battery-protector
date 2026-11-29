@@ -26,8 +26,8 @@
 
 ## Branch / validation state (checked 2026-11-29)
 - Main: `cc309fa69e49dab4ca53a8c71ee8c73524bcb95c`; audit branch: `audit/2026-11-20-safety-hardening`.
-- PR #8 remains open/unmerged. Current head: `f5faa3243a1044bdb8902edc1aebf3b5ec05e42d`.
-- PR #8 has 126 commits and 91 changed files. It is reported mergeable. No review submissions or review threads were returned.
+- PR #8 remains open/unmerged. Its current head SHA is checked live rather than hard-coded here; the code-validation head preceding Batch 46 documentation commits was `f5faa3243a1044bdb8902edc1aebf3b5ec05e42d`.
+- PR #8 was reported mergeable; the latest live query showed 128 commits and 92 changed files. No review submissions or review threads were returned.
 - Main's current SHA has no Check Runs or commit status contexts.
 - Rulesets API returned an empty array. Branch-protection endpoint returned 403 Resource not accessible by integration; branch protection and required-check enforcement therefore cannot be confirmed (not asserted absent).
 - Three latest-head PR workflow runs on 2026-11-28 passed: Host Safety 46091087553, Backend 46091087571, Firmware 46091087649. Combined commit status has no contexts; the workflow runs are the actual evidence.
