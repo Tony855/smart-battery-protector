@@ -14,6 +14,7 @@ on:
     paths:
       - 'firmware/core/**'
       - 'firmware/esp-idf/**'
+      - 'firmware/ble-module/**'
       - 'scripts/verify_firmware_safe_defaults.sh'
       - 'scripts/verify_partition_layout.py'
       - 'scripts/verify_ble_schema_defaults.py'
@@ -53,6 +54,12 @@ jobs:
         run: python3 scripts/verify_partition_layout.py
       - name: Validate BLE schema defaults and read-only permissions
         run: python3 scripts/verify_ble_schema_defaults.py
+      - name: Configure portable BLE UART tests
+        run: cmake -S firmware/ble-module/tests -B build/ble-module-tests
+      - name: Build portable BLE UART tests
+        run: cmake --build build/ble-module-tests --parallel
+      - name: Test portable BLE UART framing
+        run: ctest --test-dir build/ble-module-tests --output-on-failure
       - name: Configure
         run: cmake -S firmware/core -B build/firmware-core
       - name: Build
@@ -67,6 +74,12 @@ jobs:
             espressif/idf:release-v5.4 idf.py build
       - name: Verify application fits OTA slot
         run: python3 scripts/verify_partition_layout.py --app-bin firmware/esp-idf/build/sbp_esp32c6_controller.bin
+      - name: Build independent ESP32-C3 BLE module
+        run: |
+          docker run --rm \
+            -v "$PWD:/project" \
+            -w /project/firmware/ble-module \
+            espressif/idf:release-v5.4 idf.py set-target esp32c3 build
       - name: Verify safe commissioning defaults
         run: bash scripts/verify_firmware_safe_defaults.sh firmware/esp-idf/sdkconfig
       - name: Upload ESP32-C6 build artifacts
@@ -81,3 +94,4 @@ jobs:
             firmware/esp-idf/build/partition_table/partition-table.bin
             firmware/esp-idf/build/flasher_args.json
             firmware/esp-idf/build/project_description.json
+            firmware/ble-module/build/sbp_ble_module_esp32c3.bin
