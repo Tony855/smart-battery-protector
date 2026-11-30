@@ -2,7 +2,9 @@ name: Firmware portable core tests
 permissions:
   contents: read
 concurrency:
-  group: firmware-${{ github.ref }}
+  # Use the source branch for pull_request events so a push and its PR
+  # validation share one concurrency group instead of building twice.
+  group: firmware-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 on:
