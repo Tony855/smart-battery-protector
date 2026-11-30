@@ -23,6 +23,7 @@ static uint16_t telemetry_handle;
 static uint16_t active_conn_handle = BLE_HS_CONN_HANDLE_NONE;
 static bool notify_requested;
 static bool notify_encrypted;
+static bool notify_ready;
 static portMUX_TYPE telemetry_mux = portMUX_INITIALIZER_UNLOCKED;
 static char telemetry_json[SBP_UART_FRAME_MAX_PAYLOAD + 1U] =
     "{\"v\":1,\"status\":\"waiting_for_controller\"}";
@@ -99,6 +100,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
             active_conn_handle = event->connect.conn_handle;
             notify_requested = false;
             notify_encrypted = false;
+            portENTER_CRITICAL(&telemetry_mux);
+            notify_ready = false;
+            portEXIT_CRITICAL(&telemetry_mux);
             (void)ble_gap_security_initiate(active_conn_handle);
         } else {
             advertise();
@@ -108,6 +112,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         active_conn_handle = BLE_HS_CONN_HANDLE_NONE;
         notify_requested = false;
         notify_encrypted = false;
+        portENTER_CRITICAL(&telemetry_mux);
+        notify_ready = false;
+        portEXIT_CRITICAL(&telemetry_mux);
         advertise();
         return 0;
     case BLE_GAP_EVENT_SUBSCRIBE:
@@ -117,6 +124,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
             notify_encrypted = notify_requested &&
                 ble_gap_conn_find(event->subscribe.conn_handle, &desc) == 0 &&
                 desc.sec_state.encrypted;
+            portENTER_CRITICAL(&telemetry_mux);
+            notify_ready = notify_encrypted;
+            portEXIT_CRITICAL(&telemetry_mux);
             if (notify_requested && !notify_encrypted)
                 (void)ble_gap_security_initiate(event->subscribe.conn_handle);
         }
@@ -127,6 +137,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
             notify_encrypted = notify_requested &&
                 ble_gap_conn_find(event->enc_change.conn_handle, &desc) == 0 &&
                 desc.sec_state.encrypted;
+            portENTER_CRITICAL(&telemetry_mux);
+            notify_ready = notify_encrypted;
+            portEXIT_CRITICAL(&telemetry_mux);
         }
         return 0;
     case BLE_GAP_EVENT_ADV_COMPLETE:
