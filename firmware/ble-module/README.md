@@ -45,4 +45,4 @@ The decoder rejects unsupported versions, oversized payloads and CRC failures an
 - Telemetry UUID: 9a701102-629b-4d83-9a2c-112233445566
 - Read and Notify require link encryption; no write property exists.
 
-This is an initial firmware implementation, not a production-ready secure pairing system. No physical board, RF coexistence, antenna, EMC, vehicle transient, HIL or production provisioning test has been performed.
+This is an initial firmware implementation, not a production-ready secure pairing system. Pairing is Just Works without MITM identity authentication, and NVS encryption is not enabled, so stored bond keys are not protected at rest. Device identity, secure enrollment and protected key storage are release blockers. No physical board, RF coexistence, antenna, EMC, vehicle transient, HIL or production provisioning test has been performed.
