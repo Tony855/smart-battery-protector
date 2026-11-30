@@ -12,6 +12,8 @@
 #include "store/config/ble_store_config.h"
 #include "nvs_flash.h"
 #include "os/os_mbuf.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/portmacro.h"
 #include "services/gap/ble_svc_gap.h"
 #include "services/gatt/ble_svc_gatt.h"
 
@@ -21,6 +23,7 @@ static uint16_t telemetry_handle;
 static uint16_t active_conn_handle = BLE_HS_CONN_HANDLE_NONE;
 static bool notify_requested;
 static bool notify_encrypted;
+static portMUX_TYPE telemetry_mux = portMUX_INITIALIZER_UNLOCKED;
 static char telemetry_json[SBP_UART_FRAME_MAX_PAYLOAD + 1U] =
     "{\"v\":1,\"status\":\"waiting_for_controller\"}";
 
@@ -37,7 +40,12 @@ static int telemetry_access(uint16_t conn, uint16_t attr,
     (void)arg;
     if (ctxt->op != BLE_GATT_ACCESS_OP_READ_CHR || attr != telemetry_handle)
         return BLE_ATT_ERR_READ_NOT_PERMITTED;
-    return os_mbuf_append(ctxt->om, telemetry_json, strlen(telemetry_json)) == 0 ?
+    char snapshot[sizeof(telemetry_json)];
+    portENTER_CRITICAL(&telemetry_mux);
+    memcpy(snapshot, telemetry_json, sizeof(snapshot));
+    portEXIT_CRITICAL(&telemetry_mux);
+    snapshot[sizeof(snapshot) - 1U] = '\\0';
+    return os_mbuf_append(ctxt->om, snapshot, strlen(snapshot)) == 0 ?
         0 : BLE_ATT_ERR_INSUFFICIENT_RES;
 }
 
