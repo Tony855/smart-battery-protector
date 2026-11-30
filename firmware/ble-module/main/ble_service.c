@@ -1,4 +1,5 @@
 #include "ble_service.h"
+#include "sbp_uart_frame.h"
 
 #include <string.h>
 
@@ -7,6 +8,8 @@
 #include "host/ble_uuid.h"
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
+#include "store/config/ble_store_config.h"
+#include "nvs_flash.h"
 #include "os/os_mbuf.h"
 #include "services/gap/ble_svc_gap.h"
 #include "services/gatt/ble_svc_gatt.h"
@@ -52,6 +55,8 @@ static const struct ble_gatt_svc_def services[] = {
     { 0 }
 };
 
+static int gap_event(struct ble_gap_event *event, void *arg);
+
 static void advertise(void) {
     struct ble_hs_adv_fields fields;
     memset(&fields, 0, sizeof(fields));
@@ -70,8 +75,25 @@ static void advertise(void) {
     params.conn_mode = BLE_GAP_CONN_MODE_UND;
     params.disc_mode = BLE_GAP_DISC_MODE_GEN;
     rc = ble_gap_adv_start(own_addr_type, NULL, BLE_HS_FOREVER,
-                           &params, NULL, NULL);
+                           &params, gap_event, NULL);
     if (rc != 0) ESP_LOGE(TAG, "advertising start failed: %d", rc);
+}
+
+static int gap_event(struct ble_gap_event *event, void *arg) {
+    (void)arg;
+    switch (event->type) {
+    case BLE_GAP_EVENT_CONNECT:
+        if (event->connect.status != 0) advertise();
+        return 0;
+    case BLE_GAP_EVENT_DISCONNECT:
+        advertise();
+        return 0;
+    case BLE_GAP_EVENT_ADV_COMPLETE:
+        advertise();
+        return 0;
+    default:
+        return 0;
+    }
 }
 
 static void on_sync(void) {
@@ -91,6 +113,9 @@ static void host_task(void *arg) {
 }
 
 void sbp_ble_module_start(void) {
+    /* Bonding keys must survive reboot; never erase NVS automatically here. */
+    ESP_ERROR_CHECK(nvs_flash_init());
+    ESP_ERROR_CHECK(ble_store_config_init());
     ESP_ERROR_CHECK(nimble_port_init());
     ble_hs_cfg.reset_cb = on_reset;
     ble_hs_cfg.sync_cb = on_sync;
