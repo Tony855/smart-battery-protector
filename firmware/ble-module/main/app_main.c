@@ -24,6 +24,7 @@
 
 static const char *TAG = "sbp_ble_link";
 static sbp_uart_frame_decoder_t decoder;
+static TickType_t last_uart_rx_tick;
 
 static void on_frame(uint8_t type, uint16_t sequence,
                      const uint8_t *payload, size_t length, void *context) {
@@ -42,8 +43,15 @@ static void uart_reader_task(void *arg) {
                                           buffer, sizeof(buffer),
                                           pdMS_TO_TICKS(250));
         if (count > 0) {
+            const TickType_t now = xTaskGetTickCount();
+            if (decoder.used != 0U && last_uart_rx_tick != 0U &&
+                (now - last_uart_rx_tick) > pdMS_TO_TICKS(500U)) {
+                /* Drop stale partial frames rather than consuming the next packet. */
+                sbp_uart_frame_decoder_init(&decoder);
+            }
             sbp_uart_frame_decoder_feed(&decoder, buffer, (size_t)count,
                                         on_frame, NULL);
+            last_uart_rx_tick = now;
         }
     }
 }
