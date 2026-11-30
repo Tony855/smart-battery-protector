@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "esp_err.h"
 #include "esp_log.h"
 #include "host/ble_hs.h"
 #include "host/ble_uuid.h"
@@ -169,8 +170,8 @@ static void host_task(void *arg) {
 void sbp_ble_module_start(void) {
     /* Bonding keys must survive reboot; never erase NVS automatically here. */
     ESP_ERROR_CHECK(nvs_flash_init());
-    ESP_ERROR_CHECK(ble_store_config_init());
     ESP_ERROR_CHECK(nimble_port_init());
+    ESP_ERROR_CHECK(ble_store_config_init());
     ble_hs_cfg.reset_cb = on_reset;
     ble_hs_cfg.sync_cb = on_sync;
     /* Just Works bonding encrypts the link but does not provide MITM identity.
