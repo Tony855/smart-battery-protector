@@ -69,7 +69,7 @@ jobs:
         run: bash scripts/verify_firmware_safe_defaults.sh firmware/esp-idf/sdkconfig
       - name: Upload ESP32-C6 build artifacts
         if: success()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: sbp-esp32c6-firmware
           if-no-files-found: error
