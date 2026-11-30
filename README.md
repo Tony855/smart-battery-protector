@@ -22,7 +22,7 @@ The backend database is PostgreSQL 15+. MariaDB is no longer the supported runti
 
 ## Repository layout
 - `hardware/`: Rev A controller-board concept, BOM, connector pinout and mechanical PCB template; not a production electrical design.
-- `firmware/`: portable C protection core, ESP32-C6 ESP-IDF monitor-mode application and host tests.
+- `firmware/`: portable C protection core, ESP32-C6 controller application, and a separate ESP32-C3 reference BLE-module application with UART framing and host tests.
 - `backend/`: FastAPI service, PostgreSQL migrations and device/user APIs; MQTT broker/client integration is not implemented.
 - `protocol/`: BLE, HTTP API and MQTT contract documents.
 - `mobile/`, `wechat/`, `admin/`: product scope and planning documents only; no released Flutter, Mini Program or Vue application code yet.
