@@ -7,6 +7,7 @@
 #include "esp_err.h"
 #include "esp_log.h"
 #include "host/ble_hs.h"
+#include "host/ble_att.h"
 #include "host/ble_uuid.h"
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
@@ -171,6 +172,7 @@ static void host_task(void *arg) {
 void sbp_ble_module_start(void) {
     /* Bonding keys must survive reboot; never erase NVS automatically here. */
     ESP_ERROR_CHECK(nvs_flash_init());
+    ble_att_set_preferred_mtu(128);
     ESP_ERROR_CHECK(nimble_port_init());
     ESP_ERROR_CHECK(ble_store_config_init());
     ble_hs_cfg.reset_cb = on_reset;
@@ -193,7 +195,7 @@ void sbp_ble_module_start(void) {
 
 void sbp_ble_module_publish(const uint8_t *json, size_t length) {
     if (json == NULL || length == 0U ||
-        length > sizeof(telemetry_json) - 1U ||
+        length > 120U ||
         json[0] != (uint8_t)'{' || json[length - 1U] != (uint8_t)'}') return;
     for (size_t i = 0U; i < length; ++i) {
         if (json[i] == 0U) return;
