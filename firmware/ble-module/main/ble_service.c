@@ -17,6 +17,9 @@
 static const char *TAG = "sbp_ble_module";
 static uint8_t own_addr_type;
 static uint16_t telemetry_handle;
+static uint16_t active_conn_handle = BLE_HS_CONN_HANDLE_NONE;
+static bool notify_requested;
+static bool notify_encrypted;
 static char telemetry_json[SBP_UART_FRAME_MAX_PAYLOAD + 1U] =
     "{\"v\":1,\"status\":\"waiting_for_controller\"}";
 
@@ -46,7 +49,7 @@ static const struct ble_gatt_svc_def services[] = {
                 .uuid = &telemetry_uuid.u,
                 .access_cb = telemetry_access,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_READ_ENC |
-                         BLE_GATT_CHR_F_NOTIFY | BLE_GATT_CHR_F_NOTIFY_ENC,
+                         BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &telemetry_handle
             },
             { 0 }
@@ -83,10 +86,39 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
     (void)arg;
     switch (event->type) {
     case BLE_GAP_EVENT_CONNECT:
-        if (event->connect.status != 0) advertise();
+        if (event->connect.status == 0) {
+            active_conn_handle = event->connect.conn_handle;
+            notify_requested = false;
+            notify_encrypted = false;
+            (void)ble_gap_security_initiate(active_conn_handle);
+        } else {
+            advertise();
+        }
         return 0;
     case BLE_GAP_EVENT_DISCONNECT:
+        active_conn_handle = BLE_HS_CONN_HANDLE_NONE;
+        notify_requested = false;
+        notify_encrypted = false;
         advertise();
+        return 0;
+    case BLE_GAP_EVENT_SUBSCRIBE:
+        if (event->subscribe.attr_handle == telemetry_handle) {
+            notify_requested = event->subscribe.cur_notify != 0;
+            struct ble_gap_conn_desc desc;
+            notify_encrypted = notify_requested &&
+                ble_gap_conn_find(event->subscribe.conn_handle, &desc) == 0 &&
+                desc.sec_state.encrypted;
+            if (notify_requested && !notify_encrypted)
+                (void)ble_gap_security_initiate(event->subscribe.conn_handle);
+        }
+        return 0;
+    case BLE_GAP_EVENT_ENC_CHANGE:
+        if (event->enc_change.status == 0) {
+            struct ble_gap_conn_desc desc;
+            notify_encrypted = notify_requested &&
+                ble_gap_conn_find(event->enc_change.conn_handle, &desc) == 0 &&
+                desc.sec_state.encrypted;
+        }
         return 0;
     case BLE_GAP_EVENT_ADV_COMPLETE:
         advertise();
@@ -125,6 +157,8 @@ void sbp_ble_module_start(void) {
     ble_hs_cfg.sm_sc = 1;
     ble_hs_cfg.sm_mitm = 0;
     ble_hs_cfg.sm_io_cap = BLE_HS_IO_NO_INPUT_OUTPUT;
+    ble_hs_cfg.sm_our_key_dist |= BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID;
+    ble_hs_cfg.sm_their_key_dist |= BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID;
     ESP_ERROR_CHECK(ble_svc_gap_device_name_set("SBP-BLE"));
     ble_svc_gap_init();
     ble_svc_gatt_init();
@@ -139,5 +173,7 @@ void sbp_ble_module_publish(const uint8_t *json, size_t length) {
         json[0] != (uint8_t)'{' || json[length - 1U] != (uint8_t)'}') return;
     memcpy(telemetry_json, json, length);
     telemetry_json[length] = '\0';
-    if (telemetry_handle != 0U) (void)ble_gatts_chr_updated(telemetry_handle);
+    if (telemetry_handle != 0U && notify_requested && notify_encrypted &&
+        active_conn_handle != BLE_HS_CONN_HANDLE_NONE)
+        (void)ble_gatts_chr_updated(telemetry_handle);
 }
