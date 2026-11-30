@@ -31,6 +31,7 @@ on:
     paths:
       - 'firmware/core/**'
       - 'firmware/esp-idf/**'
+      - 'firmware/ble-module/**'
       - 'scripts/verify_firmware_safe_defaults.sh'
       - 'scripts/verify_partition_layout.py'
       - 'scripts/verify_ble_schema_defaults.py'
@@ -94,4 +95,12 @@ jobs:
             firmware/esp-idf/build/partition_table/partition-table.bin
             firmware/esp-idf/build/flasher_args.json
             firmware/esp-idf/build/project_description.json
+
+      - name: Upload independent ESP32-C3 BLE module artifact
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sbp-esp32c3-ble-module
+          if-no-files-found: error
+          path: |
             firmware/ble-module/build/sbp_ble_module_esp32c3.bin
