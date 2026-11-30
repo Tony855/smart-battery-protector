@@ -1,0 +1,118 @@
+#include "ble_service.h"
+
+#include <string.h>
+
+#include "esp_log.h"
+#include "host/ble_hs.h"
+#include "host/ble_uuid.h"
+#include "nimble/nimble_port.h"
+#include "nimble/nimble_port_freertos.h"
+#include "os/os_mbuf.h"
+#include "services/gap/ble_svc_gap.h"
+#include "services/gatt/ble_svc_gatt.h"
+
+static const char *TAG = "sbp_ble_module";
+static uint8_t own_addr_type;
+static uint16_t telemetry_handle;
+static char telemetry_json[SBP_UART_FRAME_MAX_PAYLOAD + 1U] =
+    "{\"v\":1,\"status\":\"waiting_for_controller\"}";
+
+static const ble_uuid128_t service_uuid =
+    BLE_UUID128_INIT(0x9a,0x70,0x11,0x01,0x62,0x9b,0x4d,0x83,
+                     0x9a,0x2c,0x11,0x22,0x33,0x44,0x55,0x66);
+static const ble_uuid128_t telemetry_uuid =
+    BLE_UUID128_INIT(0x9a,0x70,0x11,0x02,0x62,0x9b,0x4d,0x83,
+                     0x9a,0x2c,0x11,0x22,0x33,0x44,0x55,0x66);
+
+static int telemetry_access(uint16_t conn, uint16_t attr,
+                            struct ble_gatt_access_ctxt *ctxt, void *arg) {
+    (void)conn;
+    (void)arg;
+    if (ctxt->op != BLE_GATT_ACCESS_OP_READ_CHR || attr != telemetry_handle)
+        return BLE_ATT_ERR_READ_NOT_PERMITTED;
+    return os_mbuf_append(ctxt->om, telemetry_json, strlen(telemetry_json)) == 0 ?
+        0 : BLE_ATT_ERR_INSUFFICIENT_RES;
+}
+
+static const struct ble_gatt_svc_def services[] = {
+    {
+        .type = BLE_GATT_SVC_TYPE_PRIMARY,
+        .uuid = &service_uuid.u,
+        .characteristics = (struct ble_gatt_chr_def[]) {
+            {
+                .uuid = &telemetry_uuid.u,
+                .access_cb = telemetry_access,
+                .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_READ_ENC |
+                         BLE_GATT_CHR_F_NOTIFY | BLE_GATT_CHR_F_NOTIFY_ENC,
+                .val_handle = &telemetry_handle
+            },
+            { 0 }
+        }
+    },
+    { 0 }
+};
+
+static void advertise(void) {
+    struct ble_hs_adv_fields fields;
+    memset(&fields, 0, sizeof(fields));
+    fields.flags = BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP;
+    const char *name = ble_svc_gap_device_name();
+    fields.name = (uint8_t *)name;
+    fields.name_len = (uint8_t)strlen(name);
+    fields.name_is_complete = 1;
+    int rc = ble_gap_adv_set_fields(&fields);
+    if (rc != 0) {
+        ESP_LOGE(TAG, "advertising fields failed: %d", rc);
+        return;
+    }
+    struct ble_gap_adv_params params;
+    memset(&params, 0, sizeof(params));
+    params.conn_mode = BLE_GAP_CONN_MODE_UND;
+    params.disc_mode = BLE_GAP_DISC_MODE_GEN;
+    rc = ble_gap_adv_start(own_addr_type, NULL, BLE_HS_FOREVER,
+                           &params, NULL, NULL);
+    if (rc != 0) ESP_LOGE(TAG, "advertising start failed: %d", rc);
+}
+
+static void on_sync(void) {
+    int rc = ble_hs_id_infer_auto(0, &own_addr_type);
+    if (rc == 0) advertise();
+    else ESP_LOGE(TAG, "BLE address setup failed: %d", rc);
+}
+
+static void on_reset(int reason) {
+    ESP_LOGE(TAG, "NimBLE reset: %d", reason);
+}
+
+static void host_task(void *arg) {
+    (void)arg;
+    nimble_port_run();
+    nimble_port_freertos_deinit();
+}
+
+void sbp_ble_module_start(void) {
+    ESP_ERROR_CHECK(nimble_port_init());
+    ble_hs_cfg.reset_cb = on_reset;
+    ble_hs_cfg.sync_cb = on_sync;
+    /* Just Works bonding encrypts the link but does not provide MITM identity.
+       Production pairing requires an approved out-of-band/device-identity flow. */
+    ble_hs_cfg.sm_bonding = 1;
+    ble_hs_cfg.sm_sc = 1;
+    ble_hs_cfg.sm_mitm = 0;
+    ble_hs_cfg.sm_io_cap = BLE_HS_IO_NO_INPUT_OUTPUT;
+    ESP_ERROR_CHECK(ble_svc_gap_device_name_set("SBP-BLE"));
+    ble_svc_gap_init();
+    ble_svc_gatt_init();
+    ESP_ERROR_CHECK(ble_gatts_count_cfg(services));
+    ESP_ERROR_CHECK(ble_gatts_add_svcs(services));
+    nimble_port_freertos_init(host_task);
+}
+
+void sbp_ble_module_publish(const uint8_t *json, size_t length) {
+    if (json == NULL || length == 0U ||
+        length > sizeof(telemetry_json) - 1U ||
+        json[0] != (uint8_t)'{' || json[length - 1U] != (uint8_t)'}') return;
+    memcpy(telemetry_json, json, length);
+    telemetry_json[length] = '\0';
+    if (telemetry_handle != 0U) (void)ble_gatts_chr_updated(telemetry_handle);
+}
