@@ -193,9 +193,14 @@ void sbp_ble_module_publish(const uint8_t *json, size_t length) {
     if (json == NULL || length == 0U ||
         length > sizeof(telemetry_json) - 1U ||
         json[0] != (uint8_t)'{' || json[length - 1U] != (uint8_t)'}') return;
+    for (size_t i = 0U; i < length; ++i) {
+        if (json[i] == 0U) return;
+    }
+    portENTER_CRITICAL(&telemetry_mux);
     memcpy(telemetry_json, json, length);
     telemetry_json[length] = '\0';
-    if (telemetry_handle != 0U && notify_requested && notify_encrypted &&
-        active_conn_handle != BLE_HS_CONN_HANDLE_NONE)
+    const bool should_notify = notify_ready;
+    portEXIT_CRITICAL(&telemetry_mux);
+    if (telemetry_handle != 0U && should_notify)
         (void)ble_gatts_chr_updated(telemetry_handle);
 }
