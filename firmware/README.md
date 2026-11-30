@@ -27,3 +27,7 @@ idf.py build
 
 ## Safety and release boundary
 The C core returns requested actions; it does not drive a MOSFET, relay or contactor. The ESP-IDF application currently reports measurements and read-only BLE telemetry only. It has not been flashed or tested on a physical controller board. Do not connect to a vehicle.
+
+
+## Independent BLE module
+A separate BLE-only ESP-IDF application now lives in `ble-module/` and provisionally targets ESP32-C3. It receives telemetry over a CRC-protected UART v1 frame and exposes an encrypted read/notify GATT service. It has no protection state machine or actuator interface. See `ble-module/README.md`; target module and pinout remain provisional and require hardware review.
