@@ -1,0 +1,23 @@
+menu "SBP independent BLE module"
+
+config SBP_LINK_UART_NUM
+    int "Controller link UART number"
+    range 1 1
+    default 1
+
+config SBP_LINK_UART_TX_GPIO
+    int "Controller link UART TX GPIO"
+    range 0 21
+    default 4
+
+config SBP_LINK_UART_RX_GPIO
+    int "Controller link UART RX GPIO"
+    range 0 21
+    default 5
+
+config SBP_LINK_UART_BAUD
+    int "Controller link UART baud rate"
+    range 9600 2000000
+    default 115200
+
+endmenu
