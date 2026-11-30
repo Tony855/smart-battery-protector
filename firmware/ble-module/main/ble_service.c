@@ -1,6 +1,7 @@
 #include "ble_service.h"
 #include "sbp_uart_frame.h"
 
+#include <stdbool.h>
 #include <string.h>
 
 #include "esp_log.h"
