@@ -71,6 +71,14 @@ int main(void) {
     sbp_uart_frame_decoder_feed(&decoder, frame, good_len, capture_frame, &capture);
     assert(capture.calls == 0U);
 
+    /* Oversized payload declarations are rejected without buffering payload bytes. */
+    const uint8_t oversized_header[] = {0xA5U, 0x5AU, 1U, 1U, 0U, 0U, 1U, 1U};
+    sbp_uart_frame_decoder_init(&decoder);
+    capture.calls = 0U;
+    sbp_uart_frame_decoder_feed(&decoder, oversized_header,
+                                sizeof(oversized_header), capture_frame, &capture);
+    assert(capture.calls == 0U);
+
     /* Decoder must recover and accept a valid frame after garbage. */
     const size_t recovered_len = make_frame(frame, SBP_UART_FRAME_TYPE_TELEMETRY,
                                             8U, json, sizeof(json) - 1U);
