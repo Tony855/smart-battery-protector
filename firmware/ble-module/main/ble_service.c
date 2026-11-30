@@ -133,15 +133,16 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         }
         return 0;
     case BLE_GAP_EVENT_ENC_CHANGE:
+        notify_encrypted = false;
         if (event->enc_change.status == 0) {
             struct ble_gap_conn_desc desc;
             notify_encrypted = notify_requested &&
                 ble_gap_conn_find(event->enc_change.conn_handle, &desc) == 0 &&
                 desc.sec_state.encrypted;
-            portENTER_CRITICAL(&telemetry_mux);
-            notify_ready = notify_encrypted;
-            portEXIT_CRITICAL(&telemetry_mux);
         }
+        portENTER_CRITICAL(&telemetry_mux);
+        notify_ready = notify_encrypted;
+        portEXIT_CRITICAL(&telemetry_mux);
         return 0;
     case BLE_GAP_EVENT_ADV_COMPLETE:
         advertise();
