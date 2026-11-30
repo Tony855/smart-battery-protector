@@ -45,7 +45,7 @@ static int telemetry_access(uint16_t conn, uint16_t attr,
     portENTER_CRITICAL(&telemetry_mux);
     memcpy(snapshot, telemetry_json, sizeof(snapshot));
     portEXIT_CRITICAL(&telemetry_mux);
-    snapshot[sizeof(snapshot) - 1U] = '\\0';
+    snapshot[sizeof(snapshot) - 1U] = '\0';
     return os_mbuf_append(ctxt->om, snapshot, strlen(snapshot)) == 0 ?
         0 : BLE_ATT_ERR_INSUFFICIENT_RES;
 }
