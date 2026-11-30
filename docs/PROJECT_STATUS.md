@@ -1,4 +1,4 @@
-# Project Status — 2026-11-29
+# Project Status — 2026-11-30
 
 ## Requirements baseline
 - 12V/24V automatic recognition target; operating windows remain preliminary pending vehicle-envelope evidence.
@@ -24,14 +24,19 @@
 - BLE protocol validator checks the voltage-class enum against the C header and both client-facing BLE documents.
 - Standalone audit writer preserves validation-before-database-access while supporting cursor-scoped transactional audit inserts.
 
-## Branch / validation state (checked 2026-11-29)
+## Branch / validation state (checked 2026-11-30)
 - Main: `cc309fa69e49dab4ca53a8c71ee8c73524bcb95c`; audit branch: `audit/2026-11-20-safety-hardening`.
-- PR #8 remains open/unmerged. Its current head SHA is checked live rather than hard-coded here; the code-validation head preceding Batch 46 documentation commits was `f5faa3243a1044bdb8902edc1aebf3b5ec05e42d`.
-- PR #8 was reported mergeable; the latest live query showed 128 commits and 92 changed files. No review submissions or review threads were returned.
+- Before Batch 48, audit HEAD `41eb17773027371f35e41fdf15b19763bde09c5c` had three completed successful PR workflow runs: Host Safety 46333835665, Backend 46333835662 and Firmware 46333835668.
+- Backend run 46333835662: 83 tests passed, pip-audit passed, OpenAPI validation passed and Docker build passed; one non-failing warning remains.
+- Firmware run 46333835668: partition/BLE validation, CMake, portable C build, CTest, ESP-IDF 5.4 build, OTA slot-size check, safe commissioning defaults and artifact upload all succeeded.
+- Firmware artifact 15339176834: 419,699-byte ZIP; GitHub digest `sha256:1c9ee6ec3c195fd248606ba07d8aef12bdb519329c2331511e02ea75dbbe8255`; application binary 667,120 bytes against 1,900,544-byte slot (35.1%). Artifact is not flashed or released.
+- Combined commit status contexts are empty; the named workflow runs above are the actual CI evidence.
+- PR #8 remains open and unmerged. Main was not modified. No merge action was taken.
+- Batch 48 updated firmware workflow concurrency to key on `github.head_ref || github.ref_name`, so push and pull_request events for the same source branch share a concurrency group. This should avoid duplicate same-branch firmware builds while retaining CI coverage.
+- Batch 48 workflow change commit: `4b2f563ba3b7ceec2258c2cd4bba78f7fd35745d`; batch documentation commit: `a33bda72e42b3350a58f24e454f3c2c1815cb4e4`.
+- A new CI run for the Batch 48 workflow change is required. The successful runs above validate the parent commit, not the changed workflow.
+- Rulesets API previously returned an empty array. Branch-protection endpoint returned 403 Resource not accessible by integration; protection/required-check enforcement remains unconfirmed.
 - Main's current SHA has no Check Runs or commit status contexts.
-- Rulesets API returned an empty array. Branch-protection endpoint returned 403 Resource not accessible by integration; branch protection and required-check enforcement therefore cannot be confirmed (not asserted absent).
-- Three latest-head PR workflow runs on 2026-11-28 passed: Host Safety 46091087553, Backend 46091087571, Firmware 46091087649. Combined commit status has no contexts; the workflow runs are the actual evidence.
-- Latest firmware artifact (run 46091087649, artifact 15241456033) is 419,701 bytes. Downloaded ZIP SHA-256 matched GitHub digest `c0432dfb062e143d2b8b1a86fd4248594bb36b440dad134f09d9e3d909184316`. Application binary is 667,120 bytes; OTA slot is 1,900,544 bytes (35.1% occupied). Artifact was inspected but not flashed or released.
 - Main daily schedules are not confirmed active. GitHub scheduled workflows execute from the default branch; PR schedules do not activate them on main.
 
 ## Audit batches
@@ -54,7 +59,9 @@
 - Batch 43 adds PostgreSQL integration coverage against active, locked and deleted users with active bindings.
 - Batch 44 reuses the shared active-user/device-binding gate for telemetry history and adds route-level regression coverage.
 - Batch 45 records full-repository audit, preceding-head CI validation and artifact evidence; lifecycle access policy for suspended/retired devices was left unresolved.
-- Batch 46 (2026-11-29) reviewed the current full tree and key backend, firmware, hardware, protocol, deployment and CI paths; latest-head PR checks were verified and the firmware artifact downloaded/hash-checked. No new code defect was confirmed safe to fix without a product policy or hardware decision. Status documentation was corrected.
+- Batch 46 (2026-11-29) reviewed the current full tree and key backend, firmware, hardware, protocol, deployment and CI paths; status documentation was corrected.
+- Batch 47 upgrades firmware artifact upload to actions/upload-artifact@v7 (Node 24) and records the latest CI evidence.
+- Batch 48 (2026-11-30) fixes duplicate Firmware Push/PR runs by sharing a concurrency group keyed on source branch; the changed workflow still requires its own CI validation.
 
 ## Current full-repository findings / remaining work
 - Native KiCad electrical schematic, real footprints, routed copper, ERC/DRC, Gerbers and drill files are not released.
@@ -67,6 +74,7 @@
 - Physical NVS power-loss/endurance, HIL, vehicle, environmental, EMC, thermal, certification and production tests have not been executed.
 - CI actions are version-tag referenced rather than pinned to immutable commit SHAs; this is a supply-chain-hardening opportunity, not a confirmed vulnerability.
 - Migration 008's temperature check is NOT VALID to avoid scanning legacy rows during migration; existing values require review before validation.
+- Device lifecycle access policy for suspended/retired devices remains unresolved; no permission semantics were changed in Batch 48.
 
 ## Critical safety boundaries
 - Current firmware is monitor-only; no physical actuator output is implemented.
