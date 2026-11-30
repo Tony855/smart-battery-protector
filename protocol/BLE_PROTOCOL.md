@@ -53,3 +53,9 @@ Initial diagnostics before boot publication use flags 19 (bits 0, 1 and 4).
 
 ## Planned
 DeviceInfo, authenticated configuration, manual command request/result, fault-log pagination, OTA manifest and signed OTA flow remain unimplemented. Do not build mobile dependencies until UUIDs, security, semantics and versioning are frozen.
+
+
+## Independent BLE module endpoint (development increment)
+The separate BLE module reference firmware advertises as `SBP-BLE` and exposes service UUID `9a701101-629b-4d83-9a2c-112233445566` with telemetry UUID `9a701102-629b-4d83-9a2c-112233445566`. Its payload is the existing LiveTelemetry v1 JSON passed from the ESP32-C6 controller over the UART v1 framing contract documented in `firmware/ble-module/README.md`. The module exposes no write characteristic and does not implement protection commands.
+
+The reference implementation requires BLE link encryption for reads and gates notifications on an encrypted connection. Pairing is Just Works bonding without MITM authentication; this is not a production peer-identity solution. Device identity, secure enrollment, and pairing UX remain release blockers.
