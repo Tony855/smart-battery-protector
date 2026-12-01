@@ -108,7 +108,7 @@ class RoleConnection:
         self.closed = True
 
 
-def test_member_list_authorization_does_not_take_a_write_lock(monkeypatch):
+def test_member_list_authorization_uses_read_compatible_shared_lock(monkeypatch):
     import app.account as account
 
     connection = RoleConnection()
@@ -119,6 +119,7 @@ def test_member_list_authorization_does_not_take_a_write_lock(monkeypatch):
 
     assert result == {"members": []}
     assert "FOR UPDATE" not in connection.db_cursor.queries[0][0]
+    assert "FOR SHARE OF b, u, d" in connection.db_cursor.queries[0][0]
     assert connection.closed
 
 
@@ -127,4 +128,4 @@ def test_member_mutation_authorization_keeps_row_lock_by_default():
 
     cursor = RoleCursor()
     assert _require_device_role(cursor, "owner-subject", "SBP-000007", ("owner", "admin")) == (7, "owner")
-    assert "FOR UPDATE" in cursor.queries[0][0]
+    assert "FOR UPDATE OF b, u, d" in cursor.queries[0][0]

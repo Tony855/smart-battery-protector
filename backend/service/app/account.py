@@ -155,8 +155,11 @@ def bind_device(payload: BindDeviceRequest, authorization: str | None = Header(d
 
 
 def _require_device_role(
-    cursor, subject: str, serial_number: str, allowed: tuple[str, ...], *, lock: bool = True
+    cursor, subject: str, serial_number: str, allowed: tuple[str, ...], *,
+    lock_mode: str = "update",
 ):
+    if lock_mode not in ("share", "update"):
+        raise ValueError("unsupported_device_role_lock_mode")
     query = """
         SELECT d.id AS device_id, b.role
           FROM devices d
@@ -165,8 +168,9 @@ def _require_device_role(
          WHERE d.serial_number=%s AND u.auth_subject=%s AND u.status='active'
          LIMIT 1
     """
-    if lock:
-        query += " FOR UPDATE"
+    # A shared row lock protects the authorization decision from concurrent
+    # membership/user/device revocation while allowing other readers to proceed.
+    query += " FOR SHARE OF b, u, d" if lock_mode == "share" else " FOR UPDATE OF b, u, d"
     cursor.execute(query, (serial_number, subject))
     row = cursor.fetchone()
     if not row:
@@ -183,7 +187,7 @@ def list_device_members(serial_number: str, authorization: str | None = Header(d
     try:
         with connection.cursor() as cursor:
             _require_device_role(
-                cursor, subject, serial_number, ("owner", "admin"), lock=False
+                cursor, subject, serial_number, ("owner", "admin"), lock_mode="share"
             )
             cursor.execute(
                 """
