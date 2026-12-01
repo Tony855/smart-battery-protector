@@ -33,3 +33,8 @@ Two code-level issues were safe to correct without choosing a power-stage rating
 - GitHub Actions still use mutable version tags in this branch; immutable action SHA pinning remains a supply-chain hardening task.
 - Native electrical schematic, routed PCB, ERC/DRC, Gerbers, power front-end, shunt and protection coordination remain incomplete.
 - No physical flash power-cut/endurance, HIL, vehicle, RF, EMC, thermal, certification, production OTA or eFuse verification is claimed.
+
+
+## Follow-up lock-race correction
+- Commit `4430cb0e94da9d273f30b066f58cd320eab671c8` replaced the initial non-locking GET authorization with the shared row lock described above.
+- Backend runs 46567749586 and 46567758514 both passed 85 tests, strict pip-audit, OpenAPI validation and Docker build. The duplicate push/PR execution was later removed by Batch 52 concurrency groups.

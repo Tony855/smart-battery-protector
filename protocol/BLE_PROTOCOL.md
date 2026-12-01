@@ -27,9 +27,9 @@ The wire keys are abbreviated; values are observational, not commands.
 | e | engine state | 0 UNKNOWN, 1 OFF, 2 RUNNING |
 | s | controller state | numeric sbp_state_t value |
 | vc | system voltage class | 0 UNKNOWN, 12 12V, 24 24V |
-| pe | protection enabled | boolean; always false in the current monitor-only application |
+| pe | protection decision logic enabled | boolean; false in checked-in defaults; engineering builds may enable decision evaluation, never physical switching |
 
-Invalid/unconfigured sensor values are JSON null. Null is not zero and is not proof of safe physical measurement.
+Invalid/unconfigured sensor values are JSON null. Null is not zero and is not proof of safe physical measurement. The `s` field is a logical controller state only; `pe` does not indicate that a contactor or battery path has physically switched.
 
 ## BootDiagnostics payload v1
 | Key | Meaning |
@@ -38,7 +38,7 @@ Invalid/unconfigured sensor values are JSON null. Null is not zero and is not pr
 | rr | reset reason: 0 unknown, 1 power-on, 2 external, 3 software, 4 panic, 5 interrupt watchdog, 6 task watchdog, 7 other watchdog, 8 deep sleep, 9 brownout, 10 SDIO, 11 other |
 | nv | NVS state: 0 unknown, 1 missing, 2 valid-but-not-applied, 3 invalid, 4 error |
 | sn | sensor state: 0 unknown, 1 ready, 2 init failed, 3 bus failed, 4 INA228 failed, 5 TMP117 failed, 6 INA228 configuration failed |
-| mo | mode; currently 0 MONITOR_ONLY |
+| mo | physical operating mode; 0 MONITOR_ONLY (no actuator output; decision logic may be evaluated in an engineering build) |
 | rf | reason bitmask: bit 0 protection forced off; bit 1 configuration not applied; bit 2 sensor initialization failed; bit 3 shunt unconfigured; bit 4 actuator not implemented |
 | cg | stored config generation; validated but not applied |
 

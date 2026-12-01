@@ -23,7 +23,7 @@
 - Device event insert, device last-seen update and associated audit row commit in one PostgreSQL transaction; audit failure rolls back the event transaction.
 - BLE protocol validator checks the voltage-class enum against the C header and both client-facing BLE documents.
 - Standalone audit writer preserves validation-before-database-access while supporting cursor-scoped transactional audit inserts.
-- Owner/admin member-list GET uses a non-locking authorization read; member mutations retain row locks.
+- Owner/admin member-list GET uses a read-compatible shared row lock (`FOR SHARE OF b, u, d`) to prevent concurrent revocation races; member mutations retain exclusive row locks.
 
 ## Branch / validation state (checked 2026-11-30)
 - Main: `cc309fa69e49dab4ca53a8c71ee8c73524bcb95c`; audit branch: `audit/2026-11-20-safety-hardening`.
@@ -73,7 +73,7 @@
 - BLE telemetry and boot diagnostics are currently unauthenticated and unencrypted; no GATT writes/commands exist. Commercial deployment requires an approved privacy/security design.
 - Device Ed25519 key generation, secure-element injection and public-key enrollment remain unimplemented.
 - Physical NVS power-loss/endurance, HIL, vehicle, environmental, EMC, thermal, certification and production tests have not been executed.
-- CI actions are version-tag referenced rather than pinned to immutable commit SHAs; this is a supply-chain-hardening opportunity, not a confirmed vulnerability.
+- GitHub Actions checkout/setup-python/upload-artifact are pinned to verified immutable commit SHAs on the audit and BLE feature branches; Dependabot tracks action updates. Docker base/service images still use mutable tags because no registry digests were frozen.
 - Migration 008's temperature check is NOT VALID to avoid scanning legacy rows during migration; existing values require review before validation.
 - Device lifecycle access policy for suspended/retired devices remains unresolved; no permission semantics were changed in Batch 48.
 
@@ -98,3 +98,14 @@ Do not claim automotive suitability, current rating, safety certification, produ
 - Host safety run 46566935042: 1/1 test passed.
 - Artifact was inspected; flasher metadata marks all images unencrypted. It was not flashed or released.
 - No physical actuator, HIL, vehicle, power-stage, certification, production OTA or eFuse verification is claimed.
+
+
+## Batch 52 — workflow supply-chain hardening and actuator safety requirements (2026-12-01)
+- Audit branch HEAD at this update: `71e2ee724816315c6c40d4678e068f86fd4d60f7`; PR #8 remains open, unmerged and mergeable against main.
+- Actions are pinned to commits verified from successful workflow logs: checkout `fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09`, setup-python `ece7cb06caefa5fff74198d8649806c4678c61a1`, upload-artifact `cf430e030ddbb5b0abf93d22962f4752f3646cd9`. Backend and host-safety workflows now share per-source-branch concurrency groups, avoiding duplicate push/PR runs.
+- Audit branch workflow validation: host safety run 46568219805 passed; backend run 46568219834 passed (85 tests, pip-audit, OpenAPI and Docker build); firmware run 46568219816 passed (6 portable C tests, ESP-IDF 5.4 build, partition and safe-default checks). Artifact 15448094372: 422,028-byte ZIP, SHA-256 `5a22c5fef68628d1abd1b9a1dac6d7e36ff875f5f859a197a63d52bc8438070d`; application 670,544 / 1,900,544 bytes (35.3%).
+- The BLE feature branch PR #9 has pinned its firmware actions; its workflow run 46568244064 was still building ESP32-C3 at the time of this update.
+- PR #9 and PR #10 still reference base SHA `049e5a02075be271dc339f3433f17097d6a98222`, while the audit branch is newer. GitHub reports both drafts unmergeable; no rebase or force-push was performed.
+- HIL-034/HIL-035 now explicitly require actuator feedback-mismatch timeout and a SKU-specific DC interruption envelope before any physical switching implementation.
+- BLE `pe` documentation now distinguishes decision-logic enablement from physical power-path actuation.
+- No physical hardware, HIL, vehicle, production OTA, secure-boot/eFuse or certification validation is claimed.
