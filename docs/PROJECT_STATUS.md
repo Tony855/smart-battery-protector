@@ -1,4 +1,4 @@
-# Project Status — 2026-11-30
+# Project Status — 2026-12-01
 
 ## Requirements baseline
 - 12V/24V automatic recognition target; operating windows remain preliminary pending vehicle-envelope evidence.
@@ -13,7 +13,7 @@
 - GitHub Dependabot configuration and strict pip-audit CI gate.
 - Partial unique indexes protect active device/user bindings and the single active owner invariant. Migration 009 does not delete duplicate legacy rows; it stops if duplicates require reconciliation.
 - One-time device claim-code provisioning stores only a SHA-256 digest and uses the TLS-enforcing database factory. Device Ed25519 key generation, secure-element injection and public-key enrollment workflow remain unimplemented.
-- Portable C controller core with monitor-only defaults, low-voltage qualification, recovery delay, engine interlock, fault lock and configuration validation.
+- Portable C controller core with monitor-only defaults, low-voltage qualification, recovery delay, engine interlock, fault lock and configuration validation. Overtemperature/overcurrent faults now latch without emitting an automatic disconnect/restore request until the DC interruption envelope is validated.
 - INA228 voltage/shunt conversion and TMP117 temperature conversion to 0.1°C. INA228 signed shunt ADC rail codes are rejected as saturated/invalid; derived non-finite current values are rejected without mutating the caller's output.
 - 12V/24V classification helper: 10-second qualification, locked until restart; classification windows remain preliminary.
 - ESP32-C6 ESP-IDF monitor-mode application: I2C sensor identity/configuration checks, read-only BLE telemetry and boot diagnostics. Physical actuator output is not implemented; protection remains OFF in engineering defaults.
@@ -23,6 +23,7 @@
 - Device event insert, device last-seen update and associated audit row commit in one PostgreSQL transaction; audit failure rolls back the event transaction.
 - BLE protocol validator checks the voltage-class enum against the C header and both client-facing BLE documents.
 - Standalone audit writer preserves validation-before-database-access while supporting cursor-scoped transactional audit inserts.
+- Owner/admin member-list GET uses a non-locking authorization read; member mutations retain row locks.
 
 ## Branch / validation state (checked 2026-11-30)
 - Main: `cc309fa69e49dab4ca53a8c71ee8c73524bcb95c`; audit branch: `audit/2026-11-20-safety-hardening`.
@@ -86,3 +87,14 @@
 
 ## Release rule
 Do not claim automotive suitability, current rating, safety certification, production readiness, OTA readiness or vehicle compatibility without objective design and verification evidence.
+
+
+## Batch 50 — safety fault output and backend read locking (2026-12-01)
+- Audit branch HEAD: `3a240fe71d33db6d728467039f3827e86c0b38fa`; PR #8 remains open, non-draft, unmerged and currently mergeable against main.
+- Controller change: overtemperature and overcurrent now latch `FAULT_LOCKED` but never emit an automatic disconnect or restore request. This aligns the portable controller with the host safety gate and avoids commanding an unqualified DC power path to interrupt fault current.
+- Backend change: member-list GET no longer takes `FOR UPDATE` locks; mutation authorization retains row locking.
+- Backend run 46566935183: 85 tests passed, strict pip-audit passed, OpenAPI validation and Docker build passed; one non-failing Starlette/httpx deprecation warning remains.
+- Firmware run 46566935095: all 6 portable C tests passed, ESP-IDF 5.4 build passed, partition and safe-default checks passed. Artifact 15448851612 is 422,030 bytes, SHA-256 `d0c4627183420c07df2d17014be9a3cae7f5b3c56a910a4779f8ea7971c8aa14`; C6 application image 670,544 bytes against a 1,900,544-byte OTA slot (35.3%).
+- Host safety run 46566935042: 1/1 test passed.
+- Artifact was inspected; flasher metadata marks all images unencrypted. It was not flashed or released.
+- No physical actuator, HIL, vehicle, power-stage, certification, production OTA or eFuse verification is claimed.
