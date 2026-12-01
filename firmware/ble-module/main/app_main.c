@@ -27,16 +27,25 @@ static sbp_uart_frame_decoder_t decoder;
 static TickType_t last_uart_rx_tick;
 static TickType_t last_valid_frame_tick;
 static bool telemetry_seen;
+static bool have_sequence;
+static uint16_t last_sequence;
 
 static void on_frame(uint8_t type, uint16_t sequence,
                      const uint8_t *payload, size_t length, void *context) {
     (void)context;
     if (type != SBP_UART_FRAME_TYPE_TELEMETRY) return;
+    if (have_sequence && !sbp_uart_sequence_is_newer(sequence, last_sequence)) {
+        ESP_LOGW(TAG, "discard duplicate or out-of-order telemetry sequence=%u",
+                 (unsigned int)sequence);
+        return;
+    }
     if (!sbp_ble_module_publish(payload, length)) {
         ESP_LOGW(TAG, "discard invalid or oversized controller telemetry frame seq=%u bytes=%u",
                  (unsigned int)sequence, (unsigned int)length);
         return;
     }
+    last_sequence = sequence;
+    have_sequence = true;
     last_valid_frame_tick = xTaskGetTickCount();
     telemetry_seen = true;
     ESP_LOGD(TAG, "controller telemetry frame accepted seq=%u bytes=%u",
@@ -68,6 +77,7 @@ static void uart_reader_task(void *arg) {
             /* Never expose an old battery reading as if it were current. */
             sbp_ble_module_clear_telemetry();
             telemetry_seen = false;
+            have_sequence = false;
             ESP_LOGW(TAG, "controller telemetry timed out; publishing invalid sentinel");
         }
     }
