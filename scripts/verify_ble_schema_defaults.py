@@ -12,6 +12,7 @@ CLASS_HEADER = Path("firmware/core/include/sbp_voltage_class.h")
 DOC = Path("protocol/BLE_PROTOCOL.md")
 TELEMETRY_DOC = Path("docs/BLE_TELEMETRY.md")
 MODULE_SOURCE = Path("firmware/ble-module/main/ble_service.c")
+MODULE_FRAME = Path("firmware/ble-module/main/sbp_uart_frame.c")
 MODULE_APP = Path("firmware/ble-module/main/app_main.c")
 MODULE_DOC = Path("firmware/ble-module/README.md")
 MODULE_SDKCONFIG = Path("firmware/ble-module/sdkconfig.defaults")
@@ -92,6 +93,7 @@ assert "READ/NOTIFY only" in doc
 # Independent BLE module: encrypted read/notify only, bounded MTU and stale-data clearing.
 module_source = MODULE_SOURCE.read_text(encoding="utf-8")
 module_app = MODULE_APP.read_text(encoding="utf-8")
+module_frame = MODULE_FRAME.read_text(encoding="utf-8")
 module_doc = MODULE_DOC.read_text(encoding="utf-8")
 module_sdkconfig = MODULE_SDKCONFIG.read_text(encoding="utf-8")
 assert "BLE_GATT_CHR_F_READ_ENC" in module_source
@@ -107,6 +109,8 @@ assert "value_length + 3U" in module_source
 assert "SBP_BLE_TELEMETRY_EMPTY_JSON" in module_source
 assert "bool sbp_ble_module_publish" in module_source
 assert "sbp_ble_module_clear_telemetry" in module_source
+assert "sbp_uart_sequence_is_newer" in module_frame
+assert "sbp_uart_sequence_is_newer(sequence, last_sequence)" in module_app
 assert "pdMS_TO_TICKS(2000U)" in module_app
 assert "sbp_ble_module_clear_telemetry();" in module_app
 assert "negotiated ATT MTU of at least 123 bytes" in module_doc
