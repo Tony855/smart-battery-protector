@@ -29,6 +29,11 @@ def test_telemetry_sample_accepts_requested_engineering_units():
     assert sample.observed_at.tzinfo is not None
 
 
+def test_telemetry_current_matches_2ka_firmware_envelope():
+    assert TelemetrySample.model_validate(valid_sample(battery_current_a=2000.0)).battery_current_a == Decimal("2000.0")
+    assert TelemetrySample.model_validate(valid_sample(battery_current_a=-2000.0)).battery_current_a == Decimal("-2000.0")
+
+
 def test_telemetry_temperature_matches_tmp117_measurement_envelope():
     assert TelemetrySample.model_validate(valid_sample(temperature_deci_c=-550)).temperature_deci_c == -550
     assert TelemetrySample.model_validate(valid_sample(temperature_deci_c=1500)).temperature_deci_c == 1500
@@ -36,7 +41,8 @@ def test_telemetry_temperature_matches_tmp117_measurement_envelope():
 
 @pytest.mark.parametrize("overrides", [
     {"battery_voltage_v": 60.001},
-    {"battery_current_a": 1000.001},
+    {"battery_current_a": 2000.001},
+    {"battery_current_a": -2000.001},
     {"temperature_deci_c": 1501},
     {"temperature_deci_c": -551},
     {"temperature_deci_c": 253.1},
