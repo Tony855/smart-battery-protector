@@ -5,7 +5,7 @@ This is a separate ESP-IDF application, independent from the ESP32-C6 protection
 ## Responsibilities and safety boundary
 
 - Own BLE advertising, encrypted GATT telemetry read/notify and controller-link monitoring.
-- Receive telemetry only over UART; this firmware has no relay, contactor, MOSFET-gate or protection-policy output.
+- Receive telemetry only over UART; this firmware has no relay, contactor, MOSFET-gate or protection-policy output. The ESP32-C6 application does not yet transmit this UART protocol, so the two firmware images are not an end-to-end working pair.
 - No BLE write/control/configuration/OTA characteristic is implemented.
 - BLE bonding uses LE Secure Connections Just Works for link encryption. It does **not** authenticate the peer against MITM; production deployment requires an approved device-identity and out-of-band provisioning design.
 - A disconnected or rebooted BLE module must not affect local controller protection behavior.
@@ -36,7 +36,7 @@ All multi-byte integers are little-endian. Frame layout:
 | 8 | N | UTF-8 JSON payload (existing LiveTelemetry v1 schema) |
 | 8+N | 2 | CRC-16/CCITT-FALSE over bytes 2 through 7+N |
 
-The decoder rejects unsupported versions, oversized payloads and CRC failures and resynchronizes on the next frame. Unknown frame types are ignored. The bridge accepts telemetry only; the BLE module never sends actuator or protection commands to the controller.
+The decoder rejects unsupported versions, oversized payloads and CRC failures and resynchronizes on the next frame. Unknown frame types are ignored. The framing layer accepts up to 256 bytes, but this GATT JSON implementation accepts only 1–120-byte payloads; larger telemetry frames are rejected. After 2 seconds without a valid telemetry frame, the module replaces the last reading with the v1 invalid sentinel (null sensor values and all validity flags false) and notifies eligible clients. The bridge accepts telemetry only; the BLE module never sends actuator or protection commands to the controller.
 
 ## BLE GATT
 
@@ -44,6 +44,6 @@ The decoder rejects unsupported versions, oversized payloads and CRC failures an
 - Service UUID: 9a701101-629b-4d83-9a2c-112233445566
 - Telemetry UUID: 9a701102-629b-4d83-9a2c-112233445566
 - Read requires link encryption; notifications are emitted only after the connection is confirmed encrypted. No write property exists.
-- Preferred ATT MTU is 128 bytes; the module caps JSON notifications at 120 bytes to stay within the single-notification payload budget.
+- Preferred ATT MTU is 128 bytes. A full 120-byte JSON notification requires a negotiated ATT MTU of at least 123 bytes (value length + 3-byte ATT header); smaller MTUs suppress the notification rather than sending truncated JSON. Clients must negotiate the required MTU. NimBLE handles long-read offsets for characteristic reads.
 
 This is an initial firmware implementation, not a production-ready secure pairing system. Pairing is Just Works without MITM identity authentication, and NVS encryption is not enabled, so stored bond keys are not protected at rest. Device identity, secure enrollment and protected key storage are release blockers. No physical board, RF coexistence, antenna, EMC, vehicle transient, HIL or production provisioning test has been performed.
