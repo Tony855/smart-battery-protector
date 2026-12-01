@@ -30,7 +30,7 @@ static size_t make_frame(uint8_t *out, uint8_t type, uint16_t sequence,
     out[2] = SBP_UART_FRAME_VERSION; out[3] = type;
     out[4] = (uint8_t)sequence; out[5] = (uint8_t)(sequence >> 8U);
     out[6] = (uint8_t)length; out[7] = (uint8_t)(length >> 8U);
-    memcpy(out + 8U, payload, length);
+    if (length > 0U) memcpy(out + 8U, payload, length);
     const uint16_t crc = sbp_uart_crc16_ccitt(out + 2U, 6U + length);
     out[8U + length] = (uint8_t)crc;
     out[9U + length] = (uint8_t)(crc >> 8U);
@@ -38,6 +38,14 @@ static size_t make_frame(uint8_t *out, uint8_t type, uint16_t sequence,
 }
 
 int main(void) {
+    static const uint8_t crc_vector[] = "123456789";
+    assert(sbp_uart_crc16_ccitt(crc_vector, sizeof(crc_vector) - 1U) == 0x29B1U);
+    assert(sbp_uart_sequence_is_newer(1U, 0U));
+    assert(sbp_uart_sequence_is_newer(0U, 0xFFFFU));
+    assert(!sbp_uart_sequence_is_newer(7U, 7U));
+    assert(!sbp_uart_sequence_is_newer(0xFFFFU, 0U));
+    assert(!sbp_uart_sequence_is_newer(0x8000U, 0U));
+
     sbp_uart_frame_decoder_t decoder;
     capture_t capture = {0};
     uint8_t frame[SBP_UART_FRAME_MAX_SIZE];
@@ -87,6 +95,27 @@ int main(void) {
     sbp_uart_frame_decoder_feed(&decoder, frame, recovered_len, capture_frame, &capture);
     assert(capture.calls == 1U);
     assert(capture.sequence == 8U);
+
+    /* A corrupt length must not swallow the next complete valid frame. */
+    const uint8_t bad_payload[] = {0x11U, 0x22U, 0x33U};
+    uint8_t bad_frame[SBP_UART_FRAME_MAX_SIZE];
+    uint8_t next_frame[SBP_UART_FRAME_MAX_SIZE];
+    uint8_t combined[2U * SBP_UART_FRAME_MAX_SIZE];
+    const size_t bad_len = make_frame(bad_frame, SBP_UART_FRAME_TYPE_TELEMETRY,
+                                      9U, bad_payload, sizeof(bad_payload));
+    const size_t next_len = make_frame(next_frame, SBP_UART_FRAME_TYPE_TELEMETRY,
+                                       10U, json, sizeof(json) - 1U);
+    const uint16_t declared_len = (uint16_t)(sizeof(bad_payload) + next_len);
+    bad_frame[6] = (uint8_t)declared_len;
+    bad_frame[7] = (uint8_t)(declared_len >> 8U);
+    memcpy(combined, bad_frame, bad_len);
+    memcpy(combined + bad_len, next_frame, next_len);
+    sbp_uart_frame_decoder_init(&decoder);
+    capture.calls = 0U;
+    sbp_uart_frame_decoder_feed(&decoder, combined, bad_len + next_len,
+                                capture_frame, &capture);
+    assert(capture.calls == 1U);
+    assert(capture.sequence == 10U);
 
     puts("UART frame decoder tests passed");
     return 0;
