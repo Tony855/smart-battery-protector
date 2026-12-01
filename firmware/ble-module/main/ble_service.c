@@ -9,6 +9,7 @@
 #include "host/ble_hs.h"
 #include "host/ble_att.h"
 #include "host/ble_uuid.h"
+#include "host/util/util.h"
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
 #include "store/config/ble_store_config.h"
@@ -18,6 +19,9 @@
 #include "freertos/portmacro.h"
 #include "services/gap/ble_svc_gap.h"
 #include "services/gatt/ble_svc_gatt.h"
+
+/* ESP-IDF NimBLE examples expose this helper as a library function. */
+void ble_store_config_init(void);
 
 static const char *TAG = "sbp_ble_module";
 static uint8_t own_addr_type;
@@ -174,11 +178,12 @@ void sbp_ble_module_start(void) {
     ESP_ERROR_CHECK(nvs_flash_init());
     ble_att_set_preferred_mtu(128);
     ESP_ERROR_CHECK(nimble_port_init());
-    ESP_ERROR_CHECK(ble_store_config_init());
     ble_hs_cfg.reset_cb = on_reset;
     ble_hs_cfg.sync_cb = on_sync;
     /* Just Works bonding encrypts the link but does not provide MITM identity.
        Production pairing requires an approved out-of-band/device-identity flow. */
+    ble_hs_cfg.store_status_cb = ble_store_util_status_rr;
+    ble_store_config_init();
     ble_hs_cfg.sm_bonding = 1;
     ble_hs_cfg.sm_sc = 1;
     ble_hs_cfg.sm_mitm = 0;
