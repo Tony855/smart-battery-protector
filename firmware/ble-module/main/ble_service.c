@@ -31,8 +31,9 @@ static bool notify_requested;
 static bool notify_encrypted;
 static bool notify_ready;
 static portMUX_TYPE telemetry_mux = portMUX_INITIALIZER_UNLOCKED;
+#define SBP_BLE_TELEMETRY_EMPTY_JSON "{\"v\":1,\"n\":0,\"bv\":null,\"vv\":false,\"ba\":null,\"av\":false,\"tc\":null,\"tv\":false,\"e\":0,\"s\":0,\"vc\":0,\"pe\":false}"
 static char telemetry_json[SBP_UART_FRAME_MAX_PAYLOAD + 1U] =
-    "{\"v\":1,\"status\":\"waiting_for_controller\"}";
+    SBP_BLE_TELEMETRY_EMPTY_JSON;
 
 static const ble_uuid128_t service_uuid =
     BLE_UUID128_INIT(0x9a,0x70,0x11,0x01,0x62,0x9b,0x4d,0x83,
@@ -74,6 +75,27 @@ static const struct ble_gatt_svc_def services[] = {
     { 0 }
 };
 
+static void notify_telemetry_if_ready(size_t value_length) {
+    uint16_t conn_handle;
+    bool ready;
+    portENTER_CRITICAL(&telemetry_mux);
+    conn_handle = active_conn_handle;
+    ready = notify_ready;
+    portEXIT_CRITICAL(&telemetry_mux);
+
+    if (telemetry_handle == 0U || !ready ||
+        conn_handle == BLE_HS_CONN_HANDLE_NONE) return;
+
+    const uint16_t mtu = ble_att_mtu(conn_handle);
+    if ((size_t)mtu < value_length + 3U) {
+        ESP_LOGD(TAG, "skip telemetry notification: ATT MTU %u is below required %u",
+                 (unsigned int)mtu, (unsigned int)(value_length + 3U));
+        return;
+    }
+    const int rc = ble_gatts_chr_updated(telemetry_handle);
+    if (rc != 0) ESP_LOGW(TAG, "telemetry notification failed: %d", rc);
+}
+
 static int gap_event(struct ble_gap_event *event, void *arg);
 
 static void advertise(void) {
@@ -103,24 +125,24 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
     switch (event->type) {
     case BLE_GAP_EVENT_CONNECT:
         if (event->connect.status == 0) {
-            active_conn_handle = event->connect.conn_handle;
-            notify_requested = false;
-            notify_encrypted = false;
             portENTER_CRITICAL(&telemetry_mux);
+            active_conn_handle = event->connect.conn_handle;
             notify_ready = false;
             portEXIT_CRITICAL(&telemetry_mux);
-            (void)ble_gap_security_initiate(active_conn_handle);
+            notify_requested = false;
+            notify_encrypted = false;
+            (void)ble_gap_security_initiate(event->connect.conn_handle);
         } else {
             advertise();
         }
         return 0;
     case BLE_GAP_EVENT_DISCONNECT:
-        active_conn_handle = BLE_HS_CONN_HANDLE_NONE;
-        notify_requested = false;
-        notify_encrypted = false;
         portENTER_CRITICAL(&telemetry_mux);
+        active_conn_handle = BLE_HS_CONN_HANDLE_NONE;
         notify_ready = false;
         portEXIT_CRITICAL(&telemetry_mux);
+        notify_requested = false;
+        notify_encrypted = false;
         advertise();
         return 0;
     case BLE_GAP_EVENT_SUBSCRIBE:
@@ -198,18 +220,24 @@ void sbp_ble_module_start(void) {
     nimble_port_freertos_init(host_task);
 }
 
-void sbp_ble_module_publish(const uint8_t *json, size_t length) {
-    if (json == NULL || length == 0U ||
-        length > 120U ||
-        json[0] != (uint8_t)'{' || json[length - 1U] != (uint8_t)'}') return;
+bool sbp_ble_module_publish(const uint8_t *json, size_t length) {
+    if (json == NULL || length == 0U || length > 120U ||
+        json[0] != (uint8_t)'{' || json[length - 1U] != (uint8_t)'}') return false;
     for (size_t i = 0U; i < length; ++i) {
-        if (json[i] == 0U) return;
+        if (json[i] == 0U) return false;
     }
     portENTER_CRITICAL(&telemetry_mux);
     memcpy(telemetry_json, json, length);
     telemetry_json[length] = '\0';
-    const bool should_notify = notify_ready;
     portEXIT_CRITICAL(&telemetry_mux);
-    if (telemetry_handle != 0U && should_notify)
-        (void)ble_gatts_chr_updated(telemetry_handle);
+    notify_telemetry_if_ready(length);
+    return true;
+}
+
+void sbp_ble_module_clear_telemetry(void) {
+    const size_t length = sizeof(SBP_BLE_TELEMETRY_EMPTY_JSON) - 1U;
+    portENTER_CRITICAL(&telemetry_mux);
+    memcpy(telemetry_json, SBP_BLE_TELEMETRY_EMPTY_JSON, length + 1U);
+    portEXIT_CRITICAL(&telemetry_mux);
+    notify_telemetry_if_ready(length);
 }
