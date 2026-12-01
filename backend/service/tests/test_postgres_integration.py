@@ -36,6 +36,7 @@ def test_all_postgresql_migrations_apply_and_telemetry_units_are_correct():
                 "007_system_voltage_class.sql",
                 "008_align_tmp117_temperature_range.sql",
                 "009_unique_active_device_bindings.sql",
+                "010_expand_battery_current_range.sql",
             ]
             rows = connection.execute(
                 """
@@ -50,6 +51,16 @@ def test_all_postgresql_migrations_apply_and_telemetry_units_are_correct():
             assert columns["battery_current_a"] == ("numeric", 9, 3)
             assert columns["temperature_deci_c"][0] == "smallint"
             assert columns["system_voltage_class"][0] == "smallint"
+            current_constraint = connection.execute(
+                """
+                SELECT pg_get_constraintdef(oid), convalidated
+                  FROM pg_constraint
+                 WHERE conname='device_telemetry_battery_current_a_check'
+                   AND conrelid='device_telemetry'::regclass
+                """
+            ).fetchone()
+            assert current_constraint and "-2000" in current_constraint[0] and "2000" in current_constraint[0]
+            assert current_constraint[1] is True
             constraint = connection.execute(
                 """
                 SELECT pg_get_constraintdef(oid), convalidated
@@ -142,6 +153,19 @@ def test_all_postgresql_migrations_apply_and_telemetry_units_are_correct():
             connection.execute("ROLLBACK TO SAVEPOINT duplicate_owner")
             connection.execute("RELEASE SAVEPOINT duplicate_owner")
 
+            connection.execute("SAVEPOINT invalid_current")
+            with pytest.raises(psycopg.errors.CheckViolation):
+                connection.execute(
+                    """
+                    INSERT INTO device_telemetry
+                      (device_id, sample_uuid, observed_at, battery_voltage_v, battery_current_a, state_code)
+                    VALUES (%s,%s,%s,%s,%s,%s)
+                    """,
+                    (device_id, uuid4(), datetime.now(timezone.utc), Decimal("12.800"), Decimal("2000.001"), "normal"),
+                )
+            connection.execute("ROLLBACK TO SAVEPOINT invalid_current")
+            connection.execute("RELEASE SAVEPOINT invalid_current")
+
             connection.execute("SAVEPOINT invalid_temperature")
             with pytest.raises(psycopg.errors.CheckViolation):
                 connection.execute(
@@ -165,7 +189,7 @@ def test_all_postgresql_migrations_apply_and_telemetry_units_are_correct():
                 VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)
                 """,
                 (device_id, sample_id, datetime.now(timezone.utc),
-                 Decimal("12.800"), Decimal("-1.200"), 253, 12, "normal", "no"),
+                 Decimal("12.800"), Decimal("2000.000"), 253, 12, "normal", "no"),
             )
             stored = connection.execute(
                 """
@@ -176,6 +200,6 @@ def test_all_postgresql_migrations_apply_and_telemetry_units_are_correct():
                 """,
                 (device_id, sample_id),
             ).fetchone()
-            assert stored == (sample_id, Decimal("12.800"), Decimal("-1.200"), 253, 12)
+            assert stored == (sample_id, Decimal("12.800"), Decimal("2000.000"), 253, 12)
         finally:
             connection.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))

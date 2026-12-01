@@ -8,12 +8,13 @@ The backend runtime database is PostgreSQL 15 or newer. New deployments must use
 2. Configure SBP_DATABASE_URL, for example postgresql://sbp_user:REDACTED@db-host:5432/sbp?sslmode=verify-full.
 3. Install the API package: pip install -e 'backend/service'.
 4. Run the explicit migration command from backend/service: python -m app.migrate.
-5. Verify schema_migrations contains migrations 001 through 009 and verify GET /health/ready.
+5. Verify schema_migrations contains migrations 001 through 010 and verify GET /health/ready.
 6. Deploy the API only after PostgreSQL and Redis are reachable. API startup does not mutate the schema.
 
 Migrations 008 and 009 are part of the current schema:
 - 008 adds the TMP117 telemetry temperature envelope (-550 through +1500 deci-°C) as a NOT VALID check. New writes are constrained; legacy rows are not rewritten automatically.
 - 009 adds partial unique indexes for active device/user bindings and the single active owner invariant. It does not delete or reconcile existing duplicate rows; the migration fails if conflicting rows prevent index creation. Reconcile those rows through a separately reviewed backup and data-cleanup procedure before retrying.
+- 010 widens the signed telemetry current constraint from ±1000 A to ±2000 A to match the firmware's configured software envelope. It does not rewrite existing rows or approve any hardware current rating.
 
 For local development, set SBP_POSTGRES_DB, SBP_POSTGRES_USER and SBP_POSTGRES_PASSWORD, then run docker compose -f backend/docker-compose.yml up -d. The compose ports bind to loopback only.
 

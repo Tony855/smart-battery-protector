@@ -27,7 +27,7 @@ class TelemetrySample(BaseModel):
     sample_uuid: UUID
     observed_at: datetime
     battery_voltage_v: Decimal = Field(ge=Decimal("0"), le=Decimal("60"), max_digits=6, decimal_places=3)
-    battery_current_a: Decimal | None = Field(default=None, ge=Decimal("-1000"), le=Decimal("1000"), max_digits=9, decimal_places=3)
+    battery_current_a: Decimal | None = Field(default=None, ge=Decimal("-2000"), le=Decimal("2000"), max_digits=9, decimal_places=3)
     # TMP117 valid measurement envelope: -55.0°C to +150.0°C, in 0.1°C units.
     temperature_deci_c: int | None = Field(default=None, ge=-550, le=1500)
     system_voltage_class: Literal[12, 24] | None = None

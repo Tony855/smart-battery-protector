@@ -1,4 +1,4 @@
-# Project Status — 2026-11-30
+# Project Status — 2026-12-01
 
 ## Requirements baseline
 - 12V/24V automatic recognition target; operating windows remain preliminary pending vehicle-envelope evidence.
@@ -8,8 +8,9 @@
 - Telemetry units: voltage V, current A, temperature integer 0.1°C.
 
 ## Implemented in repository
-- PostgreSQL schema/migrations 001–009, explicit migration runner, backend service, OIDC user authentication, owner/member-scoped device APIs, Ed25519-signed device event/telemetry ingestion, Redis rate limiting and replay protection.
+- PostgreSQL schema/migrations 001–010 on this PR branch, explicit migration runner, backend service, OIDC user authentication, owner/member-scoped device APIs, Ed25519-signed device event/telemetry ingestion, Redis rate limiting and replay protection.
 - Remote OIDC JWKS, PostgreSQL and Redis transports enforce HTTPS / verify-full / rediss with certificate verification; loopback development endpoints remain supported.
+- Readiness now checks both PostgreSQL and Redis. The PostgreSQL probe closes its short-lived connection on success and failure; Redis errors fail readiness closed.
 - GitHub Dependabot configuration and strict pip-audit CI gate.
 - Partial unique indexes protect active device/user bindings and the single active owner invariant. Migration 009 does not delete duplicate legacy rows; it stops if duplicates require reconciliation.
 - One-time device claim-code provisioning stores only a SHA-256 digest and uses the TLS-enforcing database factory. Device Ed25519 key generation, secure-element injection and public-key enrollment workflow remain unimplemented.
@@ -86,3 +87,11 @@
 
 ## Release rule
 Do not claim automotive suitability, current rating, safety certification, production readiness, OTA readiness or vehicle compatibility without objective design and verification evidence.
+
+
+## PR #10 backend health and telemetry update — 2026-12-01
+- Branch: `fix/backend-health-probe-connection-lifecycle`; head at validation: `dedc855d89f102f0d41799263fe7569fa803cec2`.
+- Migration 010 expands the telemetry API/database software current envelope to ±2000 A and validates the constraint. This is not a hardware current rating or approval for a physical power path.
+- `GET /health/ready` requires both PostgreSQL and Redis; the PostgreSQL probe always closes its connection.
+- Backend workflow run 46563471276 passed: 89 tests, strict pip-audit, OpenAPI validation and Docker image build. One non-failing Starlette/httpx deprecation warning remains.
+- PR #10 is still a draft and unmerged. Its base-branch alignment with the latest audit branch has not been confirmed; no production migration was run.

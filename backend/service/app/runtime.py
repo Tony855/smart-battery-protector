@@ -89,3 +89,10 @@ def redis_client():
         decode_responses=True,
         **tls_options,
     )
+
+def ping_redis() -> bool:
+    """Probe the Redis dependency used for device replay protection and rate limits."""
+    try:
+        return bool(redis_client().ping())
+    except (redis.RedisError, RuntimeError, ValueError):
+        return False

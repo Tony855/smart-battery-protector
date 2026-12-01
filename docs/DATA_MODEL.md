@@ -15,7 +15,7 @@ The backend runtime database is PostgreSQL 15+. Canonical DDL is maintained in b
 
 ## Telemetry wire/database units
 - battery_voltage_v: decimal volts (V), stored as NUMERIC(6,3).
-- battery_current_a: signed decimal amperes (A), stored as NUMERIC(9,3).
+- battery_current_a: signed decimal amperes (A), stored as NUMERIC(9,3); the current API/schema envelope is -2000.000 A to +2000.000 A to match the firmware software limit. This is not an approved hardware current rating.
 - temperature_deci_c: integer units of 0.1°C; 253 represents 25.3°C, stored as SMALLINT.
 - Existing legacy telemetry conversion, if any, must divide old mV by 1000, old mA by 1000, and old centi-degrees Celsius by 10 before inserting into the new columns.
 
