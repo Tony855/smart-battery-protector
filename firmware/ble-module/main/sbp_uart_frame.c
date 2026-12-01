@@ -19,36 +19,71 @@ uint16_t sbp_uart_crc16_ccitt(const uint8_t *data, size_t length) {
     return crc;
 }
 
+bool sbp_uart_sequence_is_newer(uint16_t candidate, uint16_t previous) {
+    const uint16_t delta = (uint16_t)(candidate - previous);
+    return delta != 0U && delta < 0x8000U;
+}
+
 void sbp_uart_frame_decoder_init(sbp_uart_frame_decoder_t *decoder) {
     if (decoder != NULL) memset(decoder, 0, sizeof(*decoder));
 }
 
-static void decoder_resync(sbp_uart_frame_decoder_t *decoder) {
-    const uint8_t last = decoder->used > 0U ?
-        decoder->bytes[decoder->used - 1U] : 0U;
-    decoder->used = 0U;
-    decoder->expected = 0U;
-    if (last == SBP_SOF0) {
-        decoder->bytes[0] = last;
-        decoder->used = 1U;
+static void decoder_drop_prefix(sbp_uart_frame_decoder_t *decoder, size_t count) {
+    if (count >= decoder->used) {
+        decoder->used = 0U;
+        decoder->expected = 0U;
+        return;
     }
+    memmove(decoder->bytes, decoder->bytes + count, decoder->used - count);
+    decoder->used -= count;
+    decoder->expected = 0U;
 }
 
-static void consume_frame(sbp_uart_frame_decoder_t *decoder,
-                          sbp_uart_frame_callback_t callback, void *context) {
-    const uint8_t *b = decoder->bytes;
-    const uint16_t payload_len = (uint16_t)b[6] | ((uint16_t)b[7] << 8U);
-    const uint16_t received_crc = (uint16_t)b[8U + payload_len] |
-        ((uint16_t)b[9U + payload_len] << 8U);
-    if (b[2] == SBP_UART_FRAME_VERSION &&
-        payload_len <= SBP_UART_FRAME_MAX_PAYLOAD &&
-        received_crc == sbp_uart_crc16_ccitt(b + 2U, 6U + payload_len) &&
-        callback != NULL) {
-        callback(b[3], (uint16_t)b[4] | ((uint16_t)b[5] << 8U),
-                 b + SBP_HEADER_SIZE, payload_len, context);
+/*
+ * Parse all complete frames in the buffered stream. On malformed headers or
+ * CRC failures, advance one byte and scan again instead of discarding the
+ * entire candidate; this recovers when a corrupt length swallowed a later
+ * valid frame.
+ */
+static void decoder_process(sbp_uart_frame_decoder_t *decoder,
+                            sbp_uart_frame_callback_t callback, void *context) {
+    while (decoder->used > 0U) {
+        while (decoder->used >= 2U &&
+               (decoder->bytes[0] != SBP_SOF0 || decoder->bytes[1] != SBP_SOF1)) {
+            decoder_drop_prefix(decoder, 1U);
+        }
+        if (decoder->used == 1U) {
+            if (decoder->bytes[0] != SBP_SOF0) decoder_drop_prefix(decoder, 1U);
+            return;
+        }
+        if (decoder->used < SBP_HEADER_SIZE) return;
+
+        const uint8_t *b = decoder->bytes;
+        const uint16_t payload_len = (uint16_t)b[6] | ((uint16_t)b[7] << 8U);
+        if (b[2] != SBP_UART_FRAME_VERSION ||
+            payload_len > SBP_UART_FRAME_MAX_PAYLOAD) {
+            decoder_drop_prefix(decoder, 1U);
+            continue;
+        }
+
+        const size_t expected = SBP_UART_FRAME_OVERHEAD + (size_t)payload_len;
+        decoder->expected = expected;
+        if (decoder->used < expected) return;
+
+        const uint16_t received_crc = (uint16_t)b[8U + payload_len] |
+            ((uint16_t)b[9U + payload_len] << 8U);
+        const uint16_t calculated_crc = sbp_uart_crc16_ccitt(b + 2U, 6U + payload_len);
+        if (received_crc != calculated_crc) {
+            decoder_drop_prefix(decoder, 1U);
+            continue;
+        }
+
+        if (callback != NULL) {
+            const uint16_t sequence = (uint16_t)b[4] | ((uint16_t)b[5] << 8U);
+            callback(b[3], sequence, b + SBP_HEADER_SIZE, payload_len, context);
+        }
+        decoder_drop_prefix(decoder, expected);
     }
-    decoder->used = 0U;
-    decoder->expected = 0U;
 }
 
 void sbp_uart_frame_decoder_feed(sbp_uart_frame_decoder_t *decoder,
@@ -56,34 +91,12 @@ void sbp_uart_frame_decoder_feed(sbp_uart_frame_decoder_t *decoder,
                                  sbp_uart_frame_callback_t callback,
                                  void *context) {
     if (decoder == NULL || (data == NULL && length != 0U)) return;
+    if (decoder->used > sizeof(decoder->bytes)) sbp_uart_frame_decoder_init(decoder);
     for (size_t i = 0U; i < length; ++i) {
-        const uint8_t byte = data[i];
-        if (decoder->used == 0U) {
-            if (byte == SBP_SOF0) decoder->bytes[decoder->used++] = byte;
-            continue;
-        }
-        if (decoder->used == 1U) {
-            if (byte == SBP_SOF1) decoder->bytes[decoder->used++] = byte;
-            else decoder->used = byte == SBP_SOF0 ? 1U : 0U;
-            continue;
-        }
         if (decoder->used >= sizeof(decoder->bytes)) {
-            decoder_resync(decoder);
-            continue;
+            decoder_drop_prefix(decoder, 1U);
         }
-        decoder->bytes[decoder->used++] = byte;
-        if (decoder->used == SBP_HEADER_SIZE) {
-            const uint16_t payload_len = (uint16_t)decoder->bytes[6] |
-                ((uint16_t)decoder->bytes[7] << 8U);
-            if (decoder->bytes[2] != SBP_UART_FRAME_VERSION ||
-                payload_len > SBP_UART_FRAME_MAX_PAYLOAD) {
-                decoder_resync(decoder);
-                continue;
-            }
-            decoder->expected = SBP_UART_FRAME_OVERHEAD + payload_len;
-        }
-        if (decoder->expected != 0U && decoder->used == decoder->expected) {
-            consume_frame(decoder, callback, context);
-        }
+        decoder->bytes[decoder->used++] = data[i];
+        decoder_process(decoder, callback, context);
     }
 }
