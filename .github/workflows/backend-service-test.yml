@@ -1,6 +1,9 @@
 name: Backend service tests
 permissions:
   contents: read
+concurrency:
+  group: backend-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 on:
   schedule:
     - cron: '20 1 * * *'
@@ -53,8 +56,8 @@ jobs:
     env:
       SBP_TEST_DATABASE_URL: postgresql://sbp:sbp_ci_only@localhost:5432/sbp_test
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
       - name: Install
