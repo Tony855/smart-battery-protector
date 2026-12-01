@@ -174,11 +174,13 @@ int main(void) {
     sbp_controller_init(&c);
     m = sample(); m.temperature_deci_c = 810;
     o = sbp_controller_step(&c, &cfg, &m, SBP_REQUEST_NONE, 14000U);
-    assert(o.fault == SBP_FAULT_OVERTEMPERATURE);
+    assert(o.state == SBP_STATE_FAULT_LOCKED && o.fault == SBP_FAULT_OVERTEMPERATURE);
+    assert(!o.disconnect_request && !o.restore_request);
     sbp_controller_init(&c);
     m = sample(); m.battery_current_a = 151.0f;
     o = sbp_controller_step(&c, &cfg, &m, SBP_REQUEST_NONE, 15000U);
-    assert(o.fault == SBP_FAULT_OVERCURRENT);
+    assert(o.state == SBP_STATE_FAULT_LOCKED && o.fault == SBP_FAULT_OVERCURRENT);
+    assert(!o.disconnect_request && !o.restore_request);
 
     sbp_controller_init(&c);
     cfg.protection_enabled = false;

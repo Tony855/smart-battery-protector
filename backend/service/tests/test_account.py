@@ -73,3 +73,58 @@ def test_account_audit_insert_uses_nonsecret_metadata_and_bounded_fields():
         "device_id": 7, "member_subject": "member-subject", "role": "viewer"
     }
     assert "claim_code" not in metadata
+
+
+class RoleCursor:
+    def __init__(self, row=None):
+        self.row = row or {"device_id": 7, "role": "owner"}
+        self.queries = []
+
+    def execute(self, query, params):
+        self.queries.append((query, params))
+
+    def fetchone(self):
+        return self.row
+
+    def fetchall(self):
+        return []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        return False
+
+
+class RoleConnection:
+    def __init__(self):
+        self.db_cursor = RoleCursor()
+        self.closed = False
+
+    def cursor(self):
+        return self.db_cursor
+
+    def close(self):
+        self.closed = True
+
+
+def test_member_list_authorization_does_not_take_a_write_lock(monkeypatch):
+    import app.account as account
+
+    connection = RoleConnection()
+    monkeypatch.setattr(account, "require_user_subject", lambda authorization: "owner-subject")
+    monkeypatch.setattr(account, "database_connection", lambda: connection)
+
+    result = account.list_device_members("SBP-000007", authorization="Bearer test")
+
+    assert result == {"members": []}
+    assert "FOR UPDATE" not in connection.db_cursor.queries[0][0]
+    assert connection.closed
+
+
+def test_member_mutation_authorization_keeps_row_lock_by_default():
+    from app.account import _require_device_role
+
+    cursor = RoleCursor()
+    assert _require_device_role(cursor, "owner-subject", "SBP-000007", ("owner", "admin")) == (7, "owner")
+    assert "FOR UPDATE" in cursor.queries[0][0]

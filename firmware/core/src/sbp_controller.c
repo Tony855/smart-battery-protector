@@ -128,8 +128,10 @@ sbp_output_t sbp_controller_step(
         c->state = SBP_STATE_FAULT_LOCKED;
         c->fault = SBP_FAULT_OVERTEMPERATURE;
         c->timers_started = false;
-        return make_output(c, engine_is_safely_off(m) && m->actuator == SBP_ACTUATOR_CLOSED,
-                           false, true);
+        /* Do not command an unqualified power-path interruption from a thermal fault.
+         * The DC switching envelope and independent hardware chain are not approved.
+         */
+        return make_output(c, false, false, true);
     }
 
     if (m->battery_current_a > config->max_current_a ||
@@ -137,8 +139,10 @@ sbp_output_t sbp_controller_step(
         c->state = SBP_STATE_FAULT_LOCKED;
         c->fault = SBP_FAULT_OVERCURRENT;
         c->timers_started = false;
-        return make_output(c, engine_is_safely_off(m) && m->actuator == SBP_ACTUATOR_CLOSED,
-                           false, true);
+        /* An over-current fault must never request interruption without a validated
+         * DC breaking envelope; latch the fault and require service recovery.
+         */
+        return make_output(c, false, false, true);
     }
 
     if (c->fault == SBP_FAULT_ENGINE_INTERLOCK && engine_is_safely_off(m)) {

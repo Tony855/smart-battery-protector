@@ -154,18 +154,20 @@ def bind_device(payload: BindDeviceRequest, authorization: str | None = Header(d
         connection.close()
 
 
-def _require_device_role(cursor, subject: str, serial_number: str, allowed: tuple[str, ...]):
-    cursor.execute(
-        """
+def _require_device_role(
+    cursor, subject: str, serial_number: str, allowed: tuple[str, ...], *, lock: bool = True
+):
+    query = """
         SELECT d.id AS device_id, b.role
           FROM devices d
           JOIN device_bindings b ON b.device_id=d.id AND b.revoked_at IS NULL
           JOIN users u ON u.id=b.user_id
          WHERE d.serial_number=%s AND u.auth_subject=%s AND u.status='active'
-         LIMIT 1 FOR UPDATE
-        """,
-        (serial_number, subject),
-    )
+         LIMIT 1
+    """
+    if lock:
+        query += " FOR UPDATE"
+    cursor.execute(query, (serial_number, subject))
     row = cursor.fetchone()
     if not row:
         raise HTTPException(status_code=404, detail="device_or_membership_not_found")
@@ -180,7 +182,9 @@ def list_device_members(serial_number: str, authorization: str | None = Header(d
     connection = database_connection()
     try:
         with connection.cursor() as cursor:
-            _require_device_role(cursor, subject, serial_number, ("owner", "admin"))
+            _require_device_role(
+                cursor, subject, serial_number, ("owner", "admin"), lock=False
+            )
             cursor.execute(
                 """
                 SELECT u.auth_subject, b.role, b.bound_at
