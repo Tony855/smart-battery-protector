@@ -92,8 +92,7 @@ static void notify_telemetry_if_ready(size_t value_length) {
                  (unsigned int)mtu, (unsigned int)(value_length + 3U));
         return;
     }
-    const int rc = ble_gatts_chr_updated(telemetry_handle);
-    if (rc != 0) ESP_LOGW(TAG, "telemetry notification failed: %d", rc);
+    ble_gatts_chr_updated(telemetry_handle);
 }
 
 static int gap_event(struct ble_gap_event *event, void *arg);
