@@ -27,5 +27,7 @@ void sbp_uart_frame_decoder_feed(sbp_uart_frame_decoder_t *decoder,
                                  sbp_uart_frame_callback_t callback,
                                  void *context);
 uint16_t sbp_uart_crc16_ccitt(const uint8_t *data, size_t length);
+/* True when candidate is forward of previous in modulo-16-bit sequence space. */
+bool sbp_uart_sequence_is_newer(uint16_t candidate, uint16_t previous);
 
 #endif
