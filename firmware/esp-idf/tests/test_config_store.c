@@ -21,6 +21,16 @@ static void seed_record(const char *key, const sbp_config_record_t *record) {
     nvs_mock_seed(key, bytes, sizeof(bytes));
 }
 
+static void test_zero_generation_is_reserved(void) {
+    nvs_mock_reset();
+    const sbp_config_record_t uncommissioned = make_record(0U, 0U);
+    sbp_config_record_t loaded;
+    assert(sbp_config_store_save(&uncommissioned) == ESP_ERR_INVALID_ARG);
+    assert(sbp_config_store_load(&loaded) == ESP_ERR_NVS_NOT_FOUND);
+    assert(!nvs_mock_has_key("record_a"));
+    assert(!nvs_mock_has_key("record_b"));
+}
+
 static void test_first_save_and_failed_commit(void) {
     nvs_mock_reset();
     sbp_config_record_t loaded;
@@ -138,7 +148,7 @@ static void test_generation_exhaustion_fails_closed(void) {
 
     /* Generation is monotonic and must never wrap to zero. */
     sbp_config_record_t wrapped = make_record(0U, 1U);
-    assert(sbp_config_store_save(&wrapped) == ESP_ERR_INVALID_STATE);
+    assert(sbp_config_store_save(&wrapped) == ESP_ERR_INVALID_ARG);
     assert(sbp_config_store_load(&loaded) == ESP_OK);
     assert(loaded.generation == UINT32_MAX);
 }
@@ -301,6 +311,7 @@ static void test_readback_crc_mismatch_preserves_previous_slot(void) {
 
 int main(void) {
     assert(sbp_config_store_init() == ESP_OK);
+    test_zero_generation_is_reserved();
     test_first_save_and_failed_commit();
     test_failed_rotation_keeps_newest_slot();
     test_corrupt_newest_slot_falls_back();
