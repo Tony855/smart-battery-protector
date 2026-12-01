@@ -19,7 +19,7 @@ paths:
   /health/ready:
     get:
       tags: [operations]
-      summary: Database readiness probe
+      summary: PostgreSQL and Redis dependency readiness probe
       responses:
         '200':
           description: PostgreSQL and Redis dependencies are reachable
