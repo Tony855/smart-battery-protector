@@ -25,12 +25,20 @@
 static const char *TAG = "sbp_ble_link";
 static sbp_uart_frame_decoder_t decoder;
 static TickType_t last_uart_rx_tick;
+static TickType_t last_valid_frame_tick;
+static bool telemetry_seen;
 
 static void on_frame(uint8_t type, uint16_t sequence,
                      const uint8_t *payload, size_t length, void *context) {
     (void)context;
     if (type != SBP_UART_FRAME_TYPE_TELEMETRY) return;
-    sbp_ble_module_publish(payload, length);
+    if (!sbp_ble_module_publish(payload, length)) {
+        ESP_LOGW(TAG, "discard invalid or oversized controller telemetry frame seq=%u bytes=%u",
+                 (unsigned int)sequence, (unsigned int)length);
+        return;
+    }
+    last_valid_frame_tick = xTaskGetTickCount();
+    telemetry_seen = true;
     ESP_LOGD(TAG, "controller telemetry frame accepted seq=%u bytes=%u",
              (unsigned int)sequence, (unsigned int)length);
 }
@@ -42,16 +50,25 @@ static void uart_reader_task(void *arg) {
         const int count = uart_read_bytes((uart_port_t)CONFIG_SBP_LINK_UART_NUM,
                                           buffer, sizeof(buffer),
                                           pdMS_TO_TICKS(250));
+        const TickType_t rx_now = xTaskGetTickCount();
+        if (decoder.used != 0U && last_uart_rx_tick != 0U &&
+            (rx_now - last_uart_rx_tick) > pdMS_TO_TICKS(500U)) {
+            /* Drop stale partial frames rather than consuming the next packet. */
+            sbp_uart_frame_decoder_init(&decoder);
+        }
         if (count > 0) {
-            const TickType_t now = xTaskGetTickCount();
-            if (decoder.used != 0U && last_uart_rx_tick != 0U &&
-                (now - last_uart_rx_tick) > pdMS_TO_TICKS(500U)) {
-                /* Drop stale partial frames rather than consuming the next packet. */
-                sbp_uart_frame_decoder_init(&decoder);
-            }
             sbp_uart_frame_decoder_feed(&decoder, buffer, (size_t)count,
                                         on_frame, NULL);
-            last_uart_rx_tick = now;
+            last_uart_rx_tick = rx_now;
+        }
+
+        const TickType_t now = xTaskGetTickCount();
+        if (telemetry_seen &&
+            (now - last_valid_frame_tick) > pdMS_TO_TICKS(2000U)) {
+            /* Never expose an old battery reading as if it were current. */
+            sbp_ble_module_clear_telemetry();
+            telemetry_seen = false;
+            ESP_LOGW(TAG, "controller telemetry timed out; publishing invalid sentinel");
         }
     }
 }
