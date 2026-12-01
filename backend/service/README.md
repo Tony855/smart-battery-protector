@@ -36,7 +36,7 @@ The command stores only the SHA-256 digest and prints the high-entropy code once
 - Device-signed POST /api/v1/device/telemetry
 - Owner-scoped GET /api/v1/me/devices/{serial_number}/telemetry?limit=100
 - battery_voltage_v: volts (V), decimal resolution 0.001 V.
-- battery_current_a: amperes (A), signed decimal resolution 0.001 A.
+- battery_current_a: amperes (A), signed decimal resolution 0.001 A; accepted software envelope is -2000 A to +2000 A and is not a hardware rating.
 - temperature_deci_c: integer count of 0.1°C; 253 means 25.3°C; accepted TMP117 range is -55.0°C to +150.0°C.
 - observed_at is timezone-aware; database timestamps use TIMESTAMPTZ.
 - Measurements are observational only and cannot trigger relay/contactor switching.
