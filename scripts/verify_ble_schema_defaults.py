@@ -44,7 +44,7 @@ source = SOURCE.read_text(encoding="utf-8")
 app_main = APP_MAIN.read_text(encoding="utf-8")
 assert r'"pe":%s}' in source
 assert 'protection_enabled ? "true" : "false"' in source
-assert re.search(r"sbp_ble_publish\([\s\S]*?config\\.protection_enabled\\);", app_main)
+assert re.search(r"sbp_ble_publish\([\s\S]*?config\.protection_enabled\);", app_main)
 assert ".flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY" in source
 assert ".flags = BLE_GATT_CHR_F_READ," in source
 assert "BLE_GATT_CHR_F_WRITE" not in source
