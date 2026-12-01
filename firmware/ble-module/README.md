@@ -36,7 +36,7 @@ All multi-byte integers are little-endian. Frame layout:
 | 8 | N | UTF-8 JSON payload (existing LiveTelemetry v1 schema) |
 | 8+N | 2 | CRC-16/CCITT-FALSE over bytes 2 through 7+N |
 
-The decoder rejects unsupported versions, oversized payloads and CRC failures and resynchronizes on the next frame. Unknown frame types are ignored. The framing layer accepts up to 256 bytes, but this GATT JSON implementation accepts only 1–120-byte payloads; larger telemetry frames are rejected. After 2 seconds without a valid telemetry frame, the module replaces the last reading with the v1 invalid sentinel (null sensor values and all validity flags false) and notifies eligible clients. The bridge accepts telemetry only; the BLE module never sends actuator or protection commands to the controller.
+The decoder rejects unsupported versions, oversized payloads and CRC failures and scans forward after a malformed length/CRC so a later valid frame is not swallowed. Unknown frame types are ignored. The receiver rejects duplicate and out-of-order 16-bit sequence values (modulo wrap); sequence tracking resets after the 2-second telemetry timeout. The framing layer accepts up to 256 bytes, but this GATT JSON implementation accepts only 1–120-byte payloads; larger telemetry frames are rejected. After 2 seconds without a valid telemetry frame, the module replaces the last reading with the v1 invalid sentinel (null sensor values and all validity flags false) and notifies eligible clients. The bridge accepts telemetry only; the BLE module never sends actuator or protection commands to the controller.
 
 ## BLE GATT
 
