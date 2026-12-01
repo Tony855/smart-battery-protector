@@ -104,3 +104,7 @@ jobs:
           if-no-files-found: error
           path: |
             firmware/ble-module/build/sbp_ble_module_esp32c3.bin
+            firmware/ble-module/build/bootloader/bootloader.bin
+            firmware/ble-module/build/partition_table/partition-table.bin
+            firmware/ble-module/build/flasher_args.json
+            firmware/ble-module/build/project_description.json
