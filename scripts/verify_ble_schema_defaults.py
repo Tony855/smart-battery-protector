@@ -11,6 +11,7 @@ SOURCE = Path("firmware/esp-idf/main/ble_service.c")
 CLASS_HEADER = Path("firmware/core/include/sbp_voltage_class.h")
 DOC = Path("protocol/BLE_PROTOCOL.md")
 TELEMETRY_DOC = Path("docs/BLE_TELEMETRY.md")
+APP_MAIN = Path("firmware/esp-idf/main/app_main.c")
 
 
 def extract_initial_json(name: str) -> dict:
@@ -40,6 +41,10 @@ assert set(diagnostics) == diagnostics_keys
 assert diagnostics == {"v": 1, "rr": 0, "nv": 0, "sn": 0, "mo": 0, "rf": 19, "cg": 0}
 
 source = SOURCE.read_text(encoding="utf-8")
+app_main = APP_MAIN.read_text(encoding="utf-8")
+assert r'"pe":%s}' in source
+assert 'protection_enabled ? "true" : "false"' in source
+assert re.search(r"sbp_ble_publish\([\s\S]*?config\\.protection_enabled\\);", app_main)
 assert ".flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY" in source
 assert ".flags = BLE_GATT_CHR_F_READ," in source
 assert "BLE_GATT_CHR_F_WRITE" not in source

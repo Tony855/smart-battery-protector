@@ -330,7 +330,9 @@ void app_main(void) {
             &controller, &config, &measurements, SBP_REQUEST_NONE, now_ms);
 
         sbp_ble_publish(voltage_v, voltage_ok, current_a, current_ok,
-                        temperature_deci_c, temp_ok, (int)measurements.engine, (int)output.state, (int)voltage_class);
+                        temperature_deci_c, temp_ok, (int)measurements.engine,
+                        (int)output.state, (int)voltage_class,
+                        config.protection_enabled);
 
         if (voltage_ok && temp_ok) {
             if (current_ok) {

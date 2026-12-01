@@ -200,7 +200,8 @@ void sbp_ble_publish_diagnostics(const sbp_boot_diagnostics_t *diagnostics) {
 void sbp_ble_publish(float voltage_v, bool voltage_valid,
                      float current_a, bool current_valid,
                      int16_t temperature_deci_c, bool temperature_valid,
-                     int engine_state, int controller_state, int voltage_class) {
+                     int engine_state, int controller_state, int voltage_class,
+                     bool protection_enabled) {
     char json[sizeof(telemetry_json)];
     char voltage_text[24];
     char current_text[24];
@@ -216,11 +217,12 @@ void sbp_ble_publish(float voltage_v, bool voltage_valid,
     int length = snprintf(json, sizeof(json),
         "{\"v\":1,\"n\":%lu,\"bv\":%s,\"vv\":%s,"
         "\"ba\":%s,\"av\":%s,\"tc\":%s,\"tv\":%s,"
-        "\"e\":%d,\"s\":%d,\"vc\":%d,\"pe\":false}",
+        "\"e\":%d,\"s\":%d,\"vc\":%d,\"pe\":%s}",
         (unsigned long)sequence, voltage_text, voltage_valid ? "true" : "false",
         current_text, current_valid ? "true" : "false",
         temperature_text, temperature_valid ? "true" : "false",
-        engine_state, controller_state, voltage_class);
+        engine_state, controller_state, voltage_class,
+        protection_enabled ? "true" : "false");
     if (length < 0 || (size_t)length >= sizeof(json)) return;
     portENTER_CRITICAL(&telemetry_mux);
     memcpy(telemetry_json, json, (size_t)length + 1U);
