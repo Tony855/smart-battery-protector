@@ -63,6 +63,17 @@
 - Batch 47 upgrades firmware artifact upload to actions/upload-artifact@v7 (Node 24) and records the latest CI evidence.
 - Batch 48 (2026-11-30) fixes duplicate Firmware Push/PR runs by sharing a concurrency group keyed on source branch; the changed workflow still requires its own CI validation.
 
+- Batch 49 (2026-11-30) adds a separate ESP-IDF BLE-module application (provisional ESP32-C3), UART v1 framing with CRC-16, encrypted GATT telemetry read/notify, and host decoder regression tests. This is a reference firmware increment; its own CI build is pending.
+
+## Independent BLE module status (Batch 49)
+- New project: `firmware/ble-module/`; reference target ESP32-C3, subject to module/PCB confirmation.
+- UART RX bridge: 115200 8N1 default, provisional GPIO4 TX/GPIO5 RX; bounded 256-byte payload, protocol version/type/sequence/length and CRC-16/CCITT-FALSE.
+- BLE GATT: new service/telemetry UUIDs; read requires encryption; notification is emitted only after encrypted connection state is confirmed. No write/control/OTA characteristic.
+- Bonding keys use NVS persistence. Pairing is Just Works without MITM authentication, so production peer identity and secure enrollment are not solved.
+- Host tests cover valid frames, byte-wise input, CRC rejection, unsupported-version rejection and stream resynchronization. Exact-commit CI and ESP32-C3 build are pending.
+- The ESP32-C6 controller remains the sole protection authority. No actuator, protection command or remote threshold write is available to the BLE module.
+- Hardware pin mapping, electrical levels/isolation, module supply, antenna/RF, PCB, HIL and production provisioning remain unverified.
+
 ## Current full-repository findings / remaining work
 - Native KiCad electrical schematic, real footprints, routed copper, ERC/DRC, Gerbers and drill files are not released.
 - Automotive input power supply, reverse-polarity and load-dump protection, exact regulator, shunt/rating, voltage-sense front end, isolation circuits and external actuator driver remain open.
