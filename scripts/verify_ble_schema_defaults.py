@@ -56,9 +56,9 @@ for mapping in (
     "ba | battery current", "av | current validity",
     "tc | temperature", "tv | temperature validity",
     "e | engine state", "s | controller state",
-    "vc | system voltage class", "pe | protection enabled",
+    "vc | system voltage class", "pe | protection decision logic enabled",
     "rr | reset reason", "nv | NVS state",
-    "sn | sensor state", "mo | mode;",
+    "sn | sensor state", "mo | physical operating mode;",
     "rf | reason bitmask", "cg | stored config generation",
 ):
     assert mapping in doc, f"BLE contract documentation missing: {mapping}"
@@ -89,4 +89,6 @@ for name in ("service_uuid", "telemetry_uuid", "diagnostics_uuid"):
 
 assert "not encrypted or authenticated" in doc
 assert "READ/NOTIFY only" in doc
+assert "never physical switching" in doc
+assert "never indicates physical switching" in telemetry_doc
 print("BLE telemetry/diagnostics defaults, UUIDs, permissions, voltage enums and contract documentation validated")
