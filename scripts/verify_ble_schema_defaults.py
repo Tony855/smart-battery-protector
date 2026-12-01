@@ -14,6 +14,7 @@ TELEMETRY_DOC = Path("docs/BLE_TELEMETRY.md")
 MODULE_SOURCE = Path("firmware/ble-module/main/ble_service.c")
 MODULE_APP = Path("firmware/ble-module/main/app_main.c")
 MODULE_DOC = Path("firmware/ble-module/README.md")
+MODULE_SDKCONFIG = Path("firmware/ble-module/sdkconfig.defaults")
 
 
 def extract_initial_json(name: str) -> dict:
@@ -92,9 +93,12 @@ assert "READ/NOTIFY only" in doc
 module_source = MODULE_SOURCE.read_text(encoding="utf-8")
 module_app = MODULE_APP.read_text(encoding="utf-8")
 module_doc = MODULE_DOC.read_text(encoding="utf-8")
+module_sdkconfig = MODULE_SDKCONFIG.read_text(encoding="utf-8")
 assert "BLE_GATT_CHR_F_READ_ENC" in module_source
 assert "BLE_GATT_CHR_F_WRITE" not in module_source
 assert "ble_hs_cfg.sm_sc = 1;" in module_source
+assert "CONFIG_BT_NIMBLE_SM_SC=y" in module_sdkconfig
+assert "CONFIG_BT_NIMBLE_NVS_PERSIST=y" in module_sdkconfig
 assert "ble_hs_cfg.sm_mitm = 0;" in module_source
 assert "ble_hs_cfg.store_status_cb = ble_store_util_status_rr;" in module_source
 assert "ble_store_config_init();" in module_source
