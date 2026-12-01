@@ -334,7 +334,7 @@ components:
         sample_uuid: { type: string, format: uuid }
         observed_at: { type: string, format: date-time }
         battery_voltage_v: { type: number, minimum: 0, maximum: 60, description: Volts (V), multipleOf: 0.001 }
-        battery_current_a: { type: [number, 'null'], minimum: -1000, maximum: 1000, description: Amperes (A), multipleOf: 0.001 }
+        battery_current_a: { type: [number, 'null'], minimum: -2000, maximum: 2000, description: Amperes (A), multipleOf: 0.001 }
         temperature_deci_c: { type: [integer, 'null'], minimum: -550, maximum: 1500, description: Integer units of 0.1°C; TMP117 range -55.0°C to +150.0°C }
         system_voltage_class: { type: [integer, 'null'], enum: [12, 24, null] }
         state_code: { type: string, enum: [normal, charging, discharging, protected, fault, unknown] }
