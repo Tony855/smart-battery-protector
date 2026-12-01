@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from app.account import router as account_router
 from app.db import ping_database
+from app.runtime import ping_redis
 from app.device_data import router as device_data_router
 from app.device_events import router as device_router
 from app.telemetry import router as telemetry_router
@@ -38,5 +39,7 @@ def liveness() -> HealthResponse:
 def readiness() -> HealthResponse:
     if not ping_database():
         raise HTTPException(status_code=503, detail="database_not_ready")
+    if not ping_redis():
+        raise HTTPException(status_code=503, detail="redis_not_ready")
     return HealthResponse(status="ok", service="sbp-api",
                           environment=os.getenv("SBP_ENV", "development"))

@@ -22,11 +22,11 @@ paths:
       summary: Database readiness probe
       responses:
         '200':
-          description: Database is reachable
+          description: PostgreSQL and Redis dependencies are reachable
           content:
             application/json:
               schema: { $ref: '#/components/schemas/HealthResponse' }
-        '503': { description: Database is unavailable }
+        '503': { description: PostgreSQL or Redis is unavailable }
   /api/v1/device/events:
     post:
       tags: [device]
