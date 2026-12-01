@@ -29,5 +29,9 @@ void sbp_uart_frame_decoder_feed(sbp_uart_frame_decoder_t *decoder,
 uint16_t sbp_uart_crc16_ccitt(const uint8_t *data, size_t length);
 /* True when candidate is forward of previous in modulo-16-bit sequence space. */
 bool sbp_uart_sequence_is_newer(uint16_t candidate, uint16_t previous);
+/* Wrap-safe stale-partial-frame timeout; receive tick zero is a valid timestamp. */
+bool sbp_uart_partial_frame_expired(bool have_rx, bool has_partial_frame,
+                                    uint32_t now_tick, uint32_t last_rx_tick,
+                                    uint32_t timeout_ticks);
 
 #endif

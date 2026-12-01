@@ -111,8 +111,12 @@ assert "bool sbp_ble_module_publish" in module_source
 assert "sbp_ble_module_clear_telemetry" in module_source
 assert "sbp_uart_sequence_is_newer" in module_frame
 assert "sbp_uart_sequence_is_newer(sequence, last_sequence)" in module_app
+assert "sbp_uart_partial_frame_expired" in module_frame
+assert "sbp_uart_partial_frame_expired(" in module_app
+assert "uart_rx_seen" in module_app
 assert "pdMS_TO_TICKS(2000U)" in module_app
 assert "sbp_ble_module_clear_telemetry();" in module_app
 assert "negotiated ATT MTU of at least 123 bytes" in module_doc
 assert "does not yet transmit this UART protocol" in module_doc
+assert "tick zero is still expired correctly" in module_doc
 print("BLE telemetry/diagnostics contracts, independent module security, MTU guard and stale-data handling validated")

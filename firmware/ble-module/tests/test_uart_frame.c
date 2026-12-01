@@ -37,6 +37,18 @@ static size_t make_frame(uint8_t *out, uint8_t type, uint16_t sequence,
     return 10U + length;
 }
 
+static void test_partial_frame_timeout_handles_zero_tick_and_wraparound(void) {
+    assert(!sbp_uart_partial_frame_expired(false, true, 501U, 0U, 500U));
+    assert(!sbp_uart_partial_frame_expired(true, false, 501U, 0U, 500U));
+    assert(!sbp_uart_partial_frame_expired(true, true, 500U, 0U, 500U));
+    assert(sbp_uart_partial_frame_expired(true, true, 501U, 0U, 500U));
+    assert(!sbp_uart_partial_frame_expired(true, true, 99U,
+                                            UINT32_MAX - 400U, 500U));
+    assert(sbp_uart_partial_frame_expired(true, true, 100U,
+                                           UINT32_MAX - 400U, 500U));
+    assert(!sbp_uart_partial_frame_expired(true, true, 1000U, 0U, 0U));
+}
+
 int main(void) {
     static const uint8_t crc_vector[] = "123456789";
     assert(sbp_uart_crc16_ccitt(crc_vector, sizeof(crc_vector) - 1U) == 0x29B1U);
@@ -45,6 +57,7 @@ int main(void) {
     assert(!sbp_uart_sequence_is_newer(7U, 7U));
     assert(!sbp_uart_sequence_is_newer(0xFFFFU, 0U));
     assert(!sbp_uart_sequence_is_newer(0x8000U, 0U));
+    test_partial_frame_timeout_handles_zero_tick_and_wraparound();
 
     sbp_uart_frame_decoder_t decoder;
     capture_t capture = {0};

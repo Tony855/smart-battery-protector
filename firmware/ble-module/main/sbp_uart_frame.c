@@ -24,6 +24,13 @@ bool sbp_uart_sequence_is_newer(uint16_t candidate, uint16_t previous) {
     return delta != 0U && delta < 0x8000U;
 }
 
+bool sbp_uart_partial_frame_expired(bool have_rx, bool has_partial_frame,
+                                    uint32_t now_tick, uint32_t last_rx_tick,
+                                    uint32_t timeout_ticks) {
+    if (!have_rx || !has_partial_frame || timeout_ticks == 0U) return false;
+    return (uint32_t)(now_tick - last_rx_tick) > timeout_ticks;
+}
+
 void sbp_uart_frame_decoder_init(sbp_uart_frame_decoder_t *decoder) {
     if (decoder != NULL) memset(decoder, 0, sizeof(*decoder));
 }
