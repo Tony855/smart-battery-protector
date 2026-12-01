@@ -1,4 +1,4 @@
-# Project Status — 2026-11-30
+# Project Status — 2026-12-01
 
 ## Requirements baseline
 - 12V/24V automatic recognition target; operating windows remain preliminary pending vehicle-envelope evidence.
@@ -17,6 +17,7 @@
 - INA228 voltage/shunt conversion and TMP117 temperature conversion to 0.1°C. INA228 signed shunt ADC rail codes are rejected as saturated/invalid; derived non-finite current values are rejected without mutating the caller's output.
 - 12V/24V classification helper: 10-second qualification, locked until restart; classification windows remain preliminary.
 - ESP32-C6 ESP-IDF monitor-mode application: I2C sensor identity/configuration checks, read-only BLE telemetry and boot diagnostics. Physical actuator output is not implemented; protection remains OFF in engineering defaults.
+- Separate ESP32-C3 BLE bridge prototype on the PR #9 branch: bounded UART v1 framing with CRC/sequence checks, stale-telemetry timeout, encrypted GATT read/notify and bonding. It has no command/control path and is not yet connected to a C6 UART transmitter.
 - 4 MiB ESP32-C6-MINI-1-H4 partition map with two equal 1,856 KiB OTA slots.
 - NVS dual-slot journal, generation ordering, CRC validation, commit read-back, legacy read-only fallback and host fault-injection regression tests for write/read/verification failures.
 - Rev A BOM, connector pinout, functional schematic description, SVG concept and KiCad mechanical floorplan template.
@@ -97,3 +98,11 @@
 
 ## Release rule
 Do not claim automotive suitability, current rating, safety certification, production readiness, OTA readiness or vehicle compatibility without objective design and verification evidence.
+
+
+## Independent BLE module — PR #9 update (2026-12-01)
+- Feature head: `a987994cd41edb9960530b0999f2f7fd27a60c47`; PR #9 remains draft/open and unmerged.
+- Firmware run 46562086244 passed UART framing tests (1/1), portable core tests (6/6), ESP32-C6 build and ESP32-C3 build. C6 and C3 artifact digests and sizes are recorded in `docs/IMPLEMENTATION_BATCH_49.md`.
+- Backend run 46562086266 passed on the same PR head.
+- The C6-to-C3 UART sender is not implemented, so this is not an end-to-end product link. Just Works has no MITM identity; NVS encryption and secure enrollment remain release blockers.
+- PR #9 still targets the audit branch at an older recorded base SHA; rebase/mergeability is not confirmed. No merge was performed.
