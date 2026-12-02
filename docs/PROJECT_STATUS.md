@@ -160,3 +160,44 @@ Do not claim automotive suitability, current rating, safety certification, produ
 6. Add coverage, sanitizers/static analysis, SBOM and immutable container-image references; enable main-branch schedules/protection only after explicit repository-policy approval.
 
 No hardware/HIL/vehicle/EMC certification, production OTA, signing, eFuse or production-device validation is claimed.
+
+
+## Daily full-project audit follow-up — 2026-12-02 (after head 4bea7e989c)
+
+### Live repository state
+- `main` remains at `cc309fa69e49dab4ca53a8c71ee8c73524bcb95c` (2026-11-17); it is unchanged and has no check runs/status contexts. Its branch metadata reports protection disabled.
+- The audit branch was at `4bea7e989ca1c9777df1cba590a71909827c9dcd` before this batch. PR #8 is open, non-draft and mergeable; no merge was performed.
+- Four branches were observed: `main`, `audit/2026-11-20-safety-hardening`, `feature/independent-ble-module`, and `fix/backend-health-probe-connection-lifecycle`. All four report unprotected.
+- PR #9 (independent BLE module) and PR #10 (backend hardening) remain draft and report unmergeable against an older recorded base SHA `049e5a02075be271dc339f3433f17097d6a98222`. They were not rebased, force-pushed or merged.
+
+### Batch 53 changes
+- PostgreSQL readiness probe now always closes its short-lived connection, including query-error paths. Added explicit regression tests for both paths.
+- `/health/ready` now checks both PostgreSQL and Redis. Redis is mandatory for device rate limiting and replay protection, so a database-only readiness response was misleading. Added Redis probe and health-route tests.
+- Service README now states that liveness is independent while readiness requires both dependencies.
+- Commit and latest-head CI results are recorded in the daily run report; the batch entry does not claim unobserved validation.
+
+### CI and artifact evidence before Batch 53
+- PR #8 head `4bea7e989ca1c9777df1cba590a71909827c9dcd`: Backend run 46789785758 succeeded (88 tests, pip-audit found no known vulnerabilities, OpenAPI YAML validation and Docker build passed); Firmware run 46789785823 succeeded (ESP-IDF build, OTA-slot size and safe-default checks); Host Safety run 46789785794 succeeded (1/1 test).
+- Duplicate push-event runs 46789778763 and 46789778616 were cancelled by concurrency; these are not failed test runs.
+- Firmware artifact 15562025652: ZIP 422,099 bytes, SHA-256 `c0caa6626fb4ed7170c82e69b205f1eec56f2decb27f53b00699c3b0deb6581b`; application image 670,752 / 1,900,544 bytes (35.3%). Artifact was built, not flashed or released. The engineering build uses unencrypted flash images.
+- Earlier failures were inspected: firmware run 46788263717 failed ESP-IDF compilation due to an `ina_config` identifier collision, fixed in commit `7b6164c623c43bc86d9622222e798aca87c9d41b`; run 46788706344 and current pre-batch run 46789785823 passed. Earlier BLE documentation-check failure 46568769714 was fixed in `9a6428bf497f84ab58c624c1dec610acd4aecf3c`.
+
+### Full-repository risks confirmed
+- KiCad PCB is only a mechanical/floorplan template with no electrical footprints, pads, nets, tracks or vias. The schematic is a functional text description, not a native electrical schematic. BOM components/ratings remain provisional; no Gerber, drill, ERC/DRC, high-current path, selected shunt, automotive input protection or actuator power stage is released.
+- Engine OFF qualification is a software sample-level interlock; no independent hardware interlock, debounce/dwell policy or actuator feedback timeout has been HIL-validated. GPIO validity requires the external fail-low conditioning described in the BOM/harness notes.
+- NVS dual-slot journal has host fault-injection tests only; physical flash brownout, power-cut and endurance behavior remain unverified. Persisted configuration is diagnostic-only and not applied.
+- ESP32-C6 BLE is read-only, unauthenticated and unencrypted. PR #9's separate ESP32-C3 BLE transport is still draft; Just Works does not provide MITM authentication, and end-to-end C6 UART integration and hardware/RF validation remain open.
+- Backend current acceptance remains ±1,000 A while firmware configuration's software ceiling is ±2,000 A. PR #10's migration 010/range widening is not adopted here because the software envelope must be reviewed against the unapproved hardware current rating. Telemetry validity flags are also not yet represented end-to-end.
+- MQTT is contract/tests only; mobile, WeChat and admin directories are scope documents; device key generation, secure-element provisioning and production enrollment are incomplete.
+- OTA partition slots are reserved but there is no production OTA runtime, signing, anti-rollback provisioning, Secure Boot, Flash Encryption or eFuse lifecycle. CI artifact build/size checks are not production OTA verification.
+- CI lacks coverage reporting, C static analysis/fuzzing, SBOM publication and immutable container/ESP-IDF base-image references. Schedules exist on the audit branch but are not active on default main. Main branch protection/required checks remain disabled.
+
+### Next priorities
+1. Validate Batch 53 CI on the resulting audit-branch head and resolve any new failures.
+2. Review PR #9 and #10 against the current audit head without merging; do not widen the ±2,000 A contract until the rating decision is reviewed.
+3. Add end-to-end sensor-validity fields to the cloud telemetry contract after defining backward-compatible semantics.
+4. Complete the C6↔C3 UART integration and BLE identity/authorization design before pairing/control features.
+5. Continue electrical design review, current/shunt/contactor selection and independent safety-chain requirements before any actuator implementation.
+6. Add coverage, sanitizers/static analysis, SBOM and immutable image digests; repository-wide branch-protection and default-branch schedule changes remain approval-gated.
+
+No hardware, HIL, vehicle, EMC, thermal, certification, production OTA, signing, eFuse or production-device verification is claimed.

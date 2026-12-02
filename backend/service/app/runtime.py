@@ -93,3 +93,12 @@ def redis_client():
         decode_responses=True,
         **tls_options,
     )
+
+
+
+def ping_redis() -> bool:
+    """Probe Redis, which is required for request limits and nonce replay protection."""
+    try:
+        return bool(redis_client().ping())
+    except (redis.RedisError, RuntimeError, ValueError):
+        return False

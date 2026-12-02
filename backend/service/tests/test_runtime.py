@@ -115,3 +115,22 @@ def test_loopback_redis_url_remains_available_for_local_development(monkeypatch)
         assert "ssl_cert_reqs" not in calls[0][1]
     finally:
         runtime.redis_client.cache_clear()
+
+
+
+def test_ping_redis_succeeds_when_dependency_is_available(monkeypatch):
+    class FakeRedis:
+        def ping(self):
+            return True
+
+    monkeypatch.setattr(runtime, "redis_client", lambda: FakeRedis())
+    assert runtime.ping_redis() is True
+
+
+def test_ping_redis_fails_closed_on_connection_error(monkeypatch):
+    class FakeRedis:
+        def ping(self):
+            raise runtime.redis.RedisError("redis unavailable")
+
+    monkeypatch.setattr(runtime, "redis_client", lambda: FakeRedis())
+    assert runtime.ping_redis() is False
