@@ -6,7 +6,7 @@ Base prefix: `/api/v1`. The canonical OpenAPI document is `backend/openapi.yaml`
 - `POST /api/v1/device/events` — Ed25519-signed event ingestion; 16 KiB raw-body limit.
 - `POST /api/v1/device/telemetry` — Ed25519-signed observational telemetry; 8 KiB raw-body limit.
 
-Device signatures bind the key ID, Unix timestamp, nonce, uppercase method, exact path plus raw query string, and SHA-256 digest of the exact raw request body. The server verifies an active Ed25519 public-key credential, applies a per-key Redis rate limit, and claims the nonce in Redis only after signature verification.
+Device signatures bind the key ID, Unix timestamp, nonce, uppercase method, exact path plus raw query string, and SHA-256 digest of the exact raw request body. The server verifies an active Ed25519 public-key credential, applies socket-peer and authenticated-device Redis rate limits, and claims the nonce in Redis only after signature verification.
 
 ## User/account APIs
 - `GET /api/v1/me/devices`
