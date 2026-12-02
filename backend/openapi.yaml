@@ -31,7 +31,7 @@ paths:
     post:
       tags: [device]
       summary: Ingest a signed device event
-      description: Raw body limit 16 KiB. The signature binds method, path and raw query string, timestamp, nonce and exact body bytes.
+      description: Raw body limit 16 KiB. The signature binds method, path and raw query string, timestamp, nonce and exact body bytes. occurred_at must include a timezone and be no more than 5 minutes ahead of server time; past buffered events are allowed.
       security:
         - deviceKeyId: []
           deviceTimestamp: []
@@ -53,7 +53,7 @@ paths:
     post:
       tags: [device]
       summary: Ingest signed observational telemetry
-      description: Raw body limit 8 KiB. Voltage is V, current is A, and temperature is an integer count of 0.1°C; TMP117 range is -55.0°C to +150.0°C.
+      description: Raw body limit 8 KiB. Voltage is V, current is A, and temperature is an integer count of 0.1°C; TMP117 range is -55.0°C to +150.0°C. observed_at must include a timezone and be no more than 5 minutes ahead of server time; past buffered samples are allowed.
       security:
         - deviceKeyId: []
           deviceTimestamp: []
@@ -324,7 +324,7 @@ components:
         event_uuid: { type: string, format: uuid }
         event_type: { type: string, minLength: 1, maxLength: 48, pattern: '^[a-z][a-z0-9_.-]*$' }
         fault_code: { type: [string, 'null'], maxLength: 48 }
-        occurred_at: { type: string, format: date-time }
+        occurred_at: { type: string, format: date-time, description: Timezone required; at most 5 minutes in the future. }
         details: { type: [object, 'null'], additionalProperties: true }
     TelemetrySample:
       type: object
@@ -332,7 +332,7 @@ components:
       required: [sample_uuid, observed_at, battery_voltage_v, state_code]
       properties:
         sample_uuid: { type: string, format: uuid }
-        observed_at: { type: string, format: date-time }
+        observed_at: { type: string, format: date-time, description: Timezone required; at most 5 minutes in the future. }
         battery_voltage_v: { type: number, exclusiveMinimum: 0, maximum: 60, description: Volts (V); zero is an invalid sensor reading, multipleOf: 0.001 }
         battery_current_a: { type: [number, 'null'], minimum: -1000, maximum: 1000, description: Amperes (A), multipleOf: 0.001 }
         temperature_deci_c: { type: [integer, 'null'], minimum: -550, maximum: 1500, description: Integer units of 0.1°C; TMP117 range -55.0°C to +150.0°C }

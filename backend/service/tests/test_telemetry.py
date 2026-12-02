@@ -1,4 +1,5 @@
 import pytest
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pydantic import ValidationError
 
@@ -50,6 +51,14 @@ def test_telemetry_temperature_matches_tmp117_measurement_envelope():
 def test_telemetry_sample_rejects_out_of_range_precision_or_unknown_fields(overrides):
     with pytest.raises(ValidationError):
         TelemetrySample.model_validate(valid_sample(**overrides))
+
+
+def test_telemetry_rejects_future_observation_beyond_clock_skew():
+    near_future = datetime.now(timezone.utc) + timedelta(minutes=4)
+    assert TelemetrySample.model_validate(valid_sample(observed_at=near_future.isoformat()))
+    far_future = datetime.now(timezone.utc) + timedelta(minutes=6)
+    with pytest.raises(ValidationError, match="device_timestamp_too_far_in_future"):
+        TelemetrySample.model_validate(valid_sample(observed_at=far_future.isoformat()))
 
 
 def test_telemetry_timestamp_requires_timezone_at_route_boundary():

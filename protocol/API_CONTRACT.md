@@ -31,7 +31,7 @@ These routes require an OIDC bearer token. Owners can add admins/viewers; admins
 - `battery_current_a`: signed amperes (A), up to 0.001 A resolution.
 - `temperature_deci_c`: integer count of 0.1°C; 253 means 25.3°C. Accepted TMP117 range is -550 through +1500 deci-°C (-55.0°C to +150.0°C).
 - `system_voltage_class`: 12, 24, or null when classification is UNKNOWN.
-- Device timestamps must include a timezone.
+- Device timestamps must include a timezone and may be no more than 5 minutes ahead of server time; older timestamps are accepted for buffered uploads.
 
 Telemetry and events are observational. They do not authorize or trigger power-stage actuation.
 

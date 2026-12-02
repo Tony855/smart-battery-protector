@@ -47,8 +47,8 @@ menu "Smart Battery Protector"
         default 0
 
     config SBP_MAX_TEMPERATURE_DECI_C
-        int "Maximum temperature (0.1°C units)"
-        range -400 1500
+        int "Maximum temperature (0.1°C units; 0 disables protection)"
+        range 0 1500
         default 0
 
     config SBP_LOW_VOLTAGE_QUALIFY_MS

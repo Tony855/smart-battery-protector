@@ -7,7 +7,7 @@ from uuid import UUID
 from typing import Literal
 
 from fastapi import APIRouter, Header, HTTPException, Query, Request
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from app.auth import require_user_subject
 from app.device_data import _authorized_device
@@ -17,6 +17,7 @@ from app.rate_limit import RedisFixedWindowLimiter, rate_limit_source
 from app.redis_replay_store import RedisReplayStore
 from app.request_body import read_limited_body
 from app.runtime import database_connection, redis_client
+from app.time_validation import validate_device_timestamp
 
 router = APIRouter(tags=["telemetry"])
 MAX_BODY = 8 * 1024
@@ -33,6 +34,11 @@ class TelemetrySample(BaseModel):
     system_voltage_class: Literal[12, 24] | None = None
     state_code: str = Field(pattern=r"^(normal|charging|discharging|protected|fault|unknown)$")
     engine_running: str = Field(default="unknown", pattern=r"^(yes|no|unknown)$")
+
+    @field_validator("observed_at")
+    @classmethod
+    def observed_at_not_too_far_in_future(cls, value: datetime) -> datetime:
+        return validate_device_timestamp(value)
 
 
 @router.post("/api/v1/device/telemetry", status_code=202)

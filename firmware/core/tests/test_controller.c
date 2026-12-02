@@ -191,6 +191,12 @@ int main(void) {
     cfg.recovery_voltage_v = cfg.low_voltage_v;
     assert(!sbp_config_is_valid(&cfg));
     cfg = config();
+    cfg.max_temperature_deci_c = 0;
+    assert(!sbp_config_is_valid(&cfg));
+    cfg.max_temperature_deci_c = -1;
+    assert(!sbp_config_is_valid(&cfg));
+    cfg.max_temperature_deci_c = 1;
+    assert(sbp_config_is_valid(&cfg));
     cfg.low_voltage_v = NAN;
     assert(!sbp_config_is_valid(&cfg));
 

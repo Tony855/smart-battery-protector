@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
-from pydantic import ValidationError
+from pydantic import ValidationError, field_validator
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request
@@ -16,6 +16,7 @@ from app.rate_limit import RedisFixedWindowLimiter, rate_limit_source
 from app.redis_replay_store import RedisReplayStore
 from app.request_body import read_limited_body
 from app.runtime import database_connection, redis_client
+from app.time_validation import validate_device_timestamp
 
 router = APIRouter(prefix="/api/v1/device", tags=["device"])
 MAX_EVENT_BODY = 16 * 1024
@@ -28,6 +29,11 @@ class DeviceEvent(BaseModel):
     fault_code: str | None = Field(default=None, max_length=48)
     occurred_at: datetime
     details: dict | None = None
+
+    @field_validator("occurred_at")
+    @classmethod
+    def occurred_at_not_too_far_in_future(cls, value: datetime) -> datetime:
+        return validate_device_timestamp(value)
 
 
 @router.post("/events", status_code=202)

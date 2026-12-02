@@ -1,6 +1,6 @@
 import asyncio
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
@@ -31,6 +31,18 @@ def test_device_event_requires_timezone_and_rejects_unknown_fields():
             event_type="fault",
             occurred_at=datetime.now(timezone.utc),
             unexpected="value",
+        )
+
+
+def test_device_event_rejects_future_occurred_at_beyond_clock_skew():
+    near_future = datetime.now(timezone.utc) + timedelta(minutes=4)
+    assert DeviceEvent(
+        event_uuid=uuid4(), event_type="status.update", occurred_at=near_future
+    )
+    far_future = datetime.now(timezone.utc) + timedelta(minutes=6)
+    with pytest.raises(ValidationError, match="device_timestamp_too_far_in_future"):
+        DeviceEvent(
+            event_uuid=uuid4(), event_type="status.update", occurred_at=far_future
         )
 
 

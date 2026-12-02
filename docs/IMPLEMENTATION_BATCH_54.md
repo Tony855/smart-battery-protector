@@ -11,8 +11,10 @@ Full-project audit continuation from audit branch head `05fd6e021dff8e0a9b2b1573
 - **Invalid zero-voltage telemetry:** the INA228 conversion helper rejects 0 V as an invalid battery measurement, but the API accepted zero. API validation now requires `0 < battery_voltage_v <= 60` and tests zero/negative inputs. OpenAPI and API contract documentation now match.
 - **Readiness contract drift:** OpenAPI described `/health/ready` as PostgreSQL-only even though the endpoint requires both PostgreSQL and Redis. The summary, response description and contract tests now match runtime behavior.
 
-## Validation boundary
-The changes are committed to the audit branch. GitHub Actions on the resulting head are the source of truth for backend, firmware and host-safety validation. No test result is claimed here until those runs complete.
+## Validation
+- Resulting audit head `629a5ba56c07086a51b83db2f2fd61a0689d60e4`: Backend run 46792495532 succeeded (98 tests, pip-audit, OpenAPI YAML validation and Docker build); Firmware run 46792495583 succeeded (6/6 portable C tests, ESP-IDF 5.4.5 build, partition and safe-default checks); Host Safety run 46792495718 succeeded (1/1 test).
+- The ESP32-C6 engineering artifact 15562975892 is 422,100 bytes (SHA-256 `7e6906f89d4a1cd93ad92d59e2109d3f0281c9e5567054c5bca54f8c3e2d2153`). The application image is 670,752 / 1,900,544 bytes (35.3%); flasher metadata marks all images unencrypted. It was inspected, not flashed or released.
+- Backend emits one non-failing Starlette TestClient/httpx deprecation warning. No production database migration was run and no PR was merged.
 
 ## Deliberately deferred
 - No migration 010 was added: open PR #10 already contains a competing migration 010 for a proposed current-range widening. The database currently still permits direct SQL insertion of 0 V; the API ingestion route rejects it. A database constraint must be added in a later, correctly ordered migration after the competing migration is resolved.

@@ -38,7 +38,7 @@ The command stores only the SHA-256 digest and prints the high-entropy code once
 - battery_voltage_v: volts (V), decimal resolution 0.001 V; accepted range is greater than 0 and at most 60 V. A zero-volt sensor result is invalid.
 - battery_current_a: amperes (A), signed decimal resolution 0.001 A.
 - temperature_deci_c: integer count of 0.1°C; 253 means 25.3°C; accepted TMP117 range is -55.0°C to +150.0°C.
-- observed_at is timezone-aware; database timestamps use TIMESTAMPTZ.
+- observed_at is timezone-aware and may be no more than 5 minutes ahead of server time; older samples remain valid for buffered uploads. Database timestamps use TIMESTAMPTZ.
 - Measurements are observational only and cannot trigger relay/contactor switching.
 
 ## Device presence and shared access

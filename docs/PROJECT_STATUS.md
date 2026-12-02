@@ -206,9 +206,17 @@ No hardware, HIL, vehicle, EMC, thermal, certification, production OTA, signing,
 ## Daily full-project audit update — 2026-12-02 (Batch 54 baseline)
 
 - `main` remains at `cc309fa69e49dab4ca53a8c71ee8c73524bcb95c`; the audit branch baseline before Batch 54 is `05fd6e021dff8e0a9b2b15736075bbbb426f38b7`. PR #8 remains open and unmerged.
-- At baseline head `05fd6e021dff8e0a9b2b15736075bbbb426f38b7`, PR #8 Backend run 46790744976 passed 94 tests, dependency audit, OpenAPI validation and container build; Firmware run 46790744801 passed all 6 portable C tests, ESP-IDF 5.4 build, partition/default checks and uploaded the engineering artifact; Host Safety run 46790744768 passed 1/1 test.
+- At baseline head `05fd6e021dff8e0a9b2b15736075bbbb426f38b7`, PR #8 Backend run 46790744768 passed 94 tests, dependency audit, OpenAPI validation and container build; Firmware run 46790744976 passed all 6 portable C tests, ESP-IDF 5.4 build, partition/default checks and uploaded the engineering artifact; Host Safety run 46790744801 passed 1/1 test.
 - Main has no check-run/status evidence for this audit head; branch protection is not enabled. PR #9 and #10 remain draft and are not merged.
 - Batch 54 addresses three fail-closed backend gaps: revoked credentials with a stale `active` status are now rejected when `revoked_at` is set; read APIs hold shared row locks across authorization and data retrieval to serialize concurrent membership/user/device revocation; API telemetry rejects zero/negative voltage values because the INA228 conversion treats 0 V as invalid.
 - OpenAPI and API contract text now describe positive voltage validation and PostgreSQL+Redis readiness. A database-level positive-voltage constraint is still pending a separately numbered migration; PR #10 already contains a competing migration 010, so this batch deliberately does not introduce a conflicting migration or alter the unapproved current-range proposal.
 - The BLE-to-cloud sensor-validity mapping, current-range decision (API/database ±1,000 A vs firmware software ceiling ±2,000 A), end-to-end C6↔C3 UART integration, BLE MITM/device identity, and production credential lifecycle remain open.
 - Hardware/electrical design, physical actuator path, NVS power-cut/endurance, HIL/vehicle/EMC/thermal tests, signed production OTA, Secure Boot/Flash Encryption/NVS Encryption and eFuse behavior remain unverified or unimplemented.
+
+
+### Batch 54 resulting-head validation — 2026-12-02
+- Resulting audit head: `629a5ba56c07086a51b83db2f2fd61a0689d60e4`.
+- Backend run 46792495532: success; 98 tests passed, pip-audit passed, OpenAPI YAML validation passed and Docker image build completed. One non-failing Starlette TestClient/httpx deprecation warning remains.
+- Firmware run 46792495583: success; all 6 portable C tests passed, ESP-IDF 5.4.5 build passed, partition/safe-default checks passed. App image 670,752 / 1,900,544 bytes (35.3%).
+- Host Safety run 46792495718: success; 1/1 test passed.
+- Engineering artifact 15562975892: 422,100-byte ZIP, SHA-256 `7e6906f89d4a1cd93ad92d59e2109d3f0281c9e5567054c5bca54f8c3e2d2153`; ESP32-C6 image 670,752 bytes. Flash arguments mark bootloader, app, partition table and OTA data as unencrypted. Artifact was inspected, not flashed or released.

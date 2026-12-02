@@ -11,6 +11,8 @@ import time
 from collections.abc import Callable
 from typing import Protocol
 
+from app.time_validation import MAX_DEVICE_TIMESTAMP_FUTURE_SKEW_SECONDS
+
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
@@ -66,7 +68,7 @@ def canonical_request(key_id: str, timestamp: str, nonce: str,
 def verify_device_request(*, key_id: str, timestamp: str, nonce: str,
                            method: str, path: str, body: bytes, signature: str,
                            public_key_raw: bytes, replay_store: ReplayStore,
-                           now: float | None = None, max_skew_seconds: int = 300) -> bool:
+                           now: float | None = None, max_skew_seconds: int = MAX_DEVICE_TIMESTAMP_FUTURE_SKEW_SECONDS) -> bool:
     """Verify Ed25519 signature and claim nonce only after signature validation."""
     if not _KEY_ID.fullmatch(key_id) or not _NONCE.fullmatch(nonce):
         return False
