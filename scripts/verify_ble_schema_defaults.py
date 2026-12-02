@@ -48,8 +48,8 @@ assert re.search(
 ), "ESP32-C6 application must reject protection-enable builds at compile time"
 assert "INA228_CONFIG_ADCRANGE_MASK 0x0010U" in app_main
 assert re.search(
-    r"read_u16\(ina228, INA228_CONFIG_REGISTER, &ina_config\)[\s\S]*?"
-    r"\(ina_config & INA228_CONFIG_ADCRANGE_MASK\) != 0U",
+    r"read_u16\(ina228, INA228_CONFIG_REGISTER, &ina_config_reg\)[\s\S]*?"
+    r"\(ina_config_reg & INA228_CONFIG_ADCRANGE_MASK\) != 0U",
     app_main,
 ), "INA228 ADCRANGE=0 must be verified before current scaling is trusted"
 assert r'\"pe\":%s}' in source

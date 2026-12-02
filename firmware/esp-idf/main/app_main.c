@@ -161,10 +161,10 @@ static esp_err_t init_i2c(uint8_t *diagnostic_state) {
         ESP_LOGE(TAG, "INA228 ADC configuration write failed");
         return ESP_FAIL;
     }
-    uint16_t ina_config = 0xFFFFU;
-    if (read_u16(ina228, INA228_CONFIG_REGISTER, &ina_config) != ESP_OK ||
-        (ina_config & INA228_CONFIG_ADCRANGE_MASK) != 0U) {
-        ESP_LOGE(TAG, "INA228 ADCRANGE readback mismatch: CONFIG=0x%04x", ina_config);
+    uint16_t ina_config_reg = 0xFFFFU;
+    if (read_u16(ina228, INA228_CONFIG_REGISTER, &ina_config_reg) != ESP_OK ||
+        (ina_config_reg & INA228_CONFIG_ADCRANGE_MASK) != 0U) {
+        ESP_LOGE(TAG, "INA228 ADCRANGE readback mismatch: CONFIG=0x%04x", ina_config_reg);
         return ESP_FAIL;
     }
     uint16_t adc_config = 0U;
