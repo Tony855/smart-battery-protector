@@ -1,4 +1,4 @@
-# Project Status — 2026-12-01
+# Project Status — 2026-12-02
 
 ## Requirements baseline
 - 12V/24V automatic recognition target; operating windows remain preliminary pending vehicle-envelope evidence.
@@ -9,13 +9,15 @@
 
 ## Implemented in repository
 - PostgreSQL schema/migrations 001–009, explicit migration runner, backend service, OIDC user authentication, owner/member-scoped device APIs, Ed25519-signed device event/telemetry ingestion, Redis rate limiting and replay protection.
-- Remote OIDC JWKS, PostgreSQL and Redis transports enforce HTTPS / verify-full / rediss with certificate verification; loopback development endpoints remain supported.
+- Remote OIDC JWKS, PostgreSQL and Redis transports enforce HTTPS / verify-full / rediss with certificate verification; loopback development endpoints remain supported. PostgreSQL TLS policy also checks libpq PGHOST, PGHOSTADDR and PGSERVICE fallbacks when the DSN omits a host.
 - GitHub Dependabot configuration and strict pip-audit CI gate.
 - Partial unique indexes protect active device/user bindings and the single active owner invariant. Migration 009 does not delete duplicate legacy rows; it stops if duplicates require reconciliation.
 - One-time device claim-code provisioning stores only a SHA-256 digest and uses the TLS-enforcing database factory. Device Ed25519 key generation, secure-element injection and public-key enrollment workflow remain unimplemented.
 - Portable C controller core with monitor-only defaults, low-voltage qualification, recovery delay, engine interlock, fault lock and configuration validation. Overtemperature/overcurrent faults now latch without emitting an automatic disconnect/restore request until the DC interruption envelope is validated.
-- INA228 voltage/shunt conversion and TMP117 temperature conversion to 0.1°C. INA228 signed shunt ADC rail codes are rejected as saturated/invalid; derived non-finite current values are rejected without mutating the caller's output.
+- INA228 voltage/shunt conversion and TMP117 temperature conversion to 0.1°C. INA228 signed shunt ADC rail codes are rejected as saturated/invalid; derived non-finite current values are rejected without mutating the caller's output. Zero-volt battery-sense samples are now invalid, and the ESP32-C6 app verifies CONFIG.ADCRANGE=0 plus ADC_CONFIG=0xFB68 before trusting current scaling.
 - 12V/24V classification helper: 10-second qualification, locked until restart; classification windows remain preliminary.
+- ESP32-C6 application is compile-time guarded as monitor-only: setting CONFIG_SBP_PROTECTION_ENABLE=y fails the build until the actuator hardware and safety release gates are complete.
+- Device configuration schema now requires engineSignalRequired=true; a backend contract test protects this invariant.
 - ESP32-C6 ESP-IDF monitor-mode application: I2C sensor identity/configuration checks, read-only BLE telemetry and boot diagnostics. Physical actuator output is not implemented; protection remains OFF in engineering defaults.
 - 4 MiB ESP32-C6-MINI-1-H4 partition map with two equal 1,856 KiB OTA slots.
 - NVS dual-slot journal, generation ordering, CRC validation, commit read-back, legacy read-only fallback and host fault-injection regression tests for write/read/verification failures.
@@ -109,3 +111,52 @@ Do not claim automotive suitability, current rating, safety certification, produ
 - HIL-034/HIL-035 now explicitly require actuator feedback-mismatch timeout and a SKU-specific DC interruption envelope before any physical switching implementation.
 - BLE `pe` documentation now distinguishes decision-logic enablement from physical power-path actuation.
 - No physical hardware, HIL, vehicle, production OTA, secure-boot/eFuse or certification validation is claimed.
+
+
+## Daily full-project audit — 2026-12-02
+
+### Repository state and source of truth
+- Default branch: `main`, latest commit `cc309fa69e49dab4ca53a8c71ee8c73524bcb95c` (2026-11-17). Main has 0 Check Runs and no commit-status contexts; the combined-status endpoint reports `pending` with an empty status list.
+- Development branch: `audit/2026-11-20-safety-hardening`, latest head `5545e8babbcc84a030ddcac322d3c8f587f6d24e`. It is 147 commits ahead of main, with 106 changed files (+3,489 / -517). The audit branch contains 190 tracked files.
+- Branch inventory: `main`, `audit/2026-11-20-safety-hardening`, `feature/independent-ble-module`, `fix/backend-health-probe-connection-lifecycle`. GitHub branch metadata reports all four as unprotected.
+- Open PR #8 is not merged and remains mergeable; its head is the audit branch above. PR #9 and PR #10 remain drafts and are not mergeable because their recorded base SHA is `049e5a02075be271dc339f3433f17097d6a98222`, behind the current audit branch. No PR was merged and no force-push/rebase was performed.
+- The three workflows on default `main` do not contain schedule triggers. Schedule definitions present only on the audit branch are not active while `main` remains the default branch.
+
+### Completed implementation batches
+- Commit `691ea147ed31dcd1873f109a8b3aa6cfa927d938`: compile-time guard prevents enabling protection decision logic in the monitor-only ESP32-C6 application; Kconfig help, commissioning guide, README and static regression check updated.
+- Commit `e05482aa76535baf17ecce8b8b98a27745ffe333`: remote PostgreSQL TLS detection now considers libpq environment fallbacks; zero-volt battery samples are invalid; INA228 CONFIG.ADCRANGE readback is checked before current scaling is trusted; HIL/commissioning docs updated.
+- Commit `7b6164c623c43bc86d9622222e798aca87c9d41b`: fixed an ESP-IDF compile failure caused by reusing the existing `ina_config` identifier; renamed the register value to `ina_config_reg` and extended the static guard.
+- Commit `5545e8babbcc84a030ddcac322d3c8f587f6d24e`: configuration schema now requires `engineSignalRequired`; added a backend contract regression test; corrected API documentation from per-key to socket-peer plus authenticated-device rate limits.
+- The earlier BLE schema checker mismatch in run 46568769714 was corrected in commit `9a6428bf497f84ab58c624c1dec610acd4aecf3c`. The later INA228 identifier compile failure was corrected in `7b6164c`.
+
+### Latest validation — commit 5545e8b
+- Firmware workflow run 46789221782: success. Partition layout, BLE schema/defaults, portable C configure/build/test, ESP-IDF build, OTA-slot size check, safe commissioning defaults and artifact upload all passed.
+- Host-safety workflow run 46789221818: success (1/1 test).
+- Backend workflow run 46789221841: success (88 tests passed); OpenAPI contract validation and API Docker build passed; pip-audit reported no known vulnerabilities. One Starlette TestClient deprecation warning remains non-fatal.
+- The commit Check Runs are successful. The legacy combined commit-status endpoint still says pending because there are no status contexts; treat the completed Check Runs as the CI evidence. A duplicate workflow run was cancelled by concurrency and is not a test failure.
+- Earlier full validation at commit 7b6164c also passed: 6 portable C tests, 1 host-safety test, 87 backend tests, ESP-IDF build and artifact checks.
+
+### Build artifact inspection
+- Latest ESP32-C6 artifact: workflow run 46789221782, artifact ID 15561851210, ZIP size 422,097 bytes, SHA-256 `f2533c92207d12522ab6b922d9e5b8570849e88b876ef807462d36aed4682098`. App binary is 670,752 bytes; OTA slot is 1,900,544 bytes (about 35.3% used). Flash metadata reports ESP32-C6, 4 MB, DIO/80 MHz; bootloader, app, partition table and initial OTA data are all marked unencrypted.
+- Separate ESP32-C3 BLE-module artifact on PR #9: artifact ID 15448679847, ZIP SHA-256 `12c0a3b04d5d7c20c1c0f7dd4c69d70b1f3f3eab0eec1e6d2a80a5c5a8eeb2e0`; app binary 570,112 bytes with a 2 MB flash configuration. It is also an engineering, unencrypted build.
+- Artifacts were inspected only. No firmware was flashed, signed, released, or used for production OTA.
+
+### Full-repository audit findings still open
+- Hardware remains a concept: the KiCad PCB is a mechanical/floorplan artifact, not a routed electrical board; there is no manufacturing-ready schematic, Gerber set, high-current power stage, selected/calibrated shunt, complete TVS/reverse-polarity/load-dump front end, or validated actuator path. BOM parts and ratings remain provisional. The current BOM lists generic INA228 rather than an automotive-qualified part; temperature, vibration, EMC and AEC-Q qualification evidence is absent.
+- Engine interlock is a software sample-level check for OFF/UNKNOWN/RUNNING. There is no stable engine-off dwell/debounce policy, independent hardware interlock, or physical actuator driver. The controller's logical DISCONNECTED state is not proof of physical contact separation. These require hardware/safety design decisions and HIL evidence.
+- NVS dual-slot generation/CRC logic has host fault-injection tests, but no physical brownout/power-cut test. Configuration is diagnostic-only and is not applied to the controller; no BLE/MQTT config-write path exists.
+- C6 BLE telemetry is read-only but unauthenticated/unencrypted. The separate C3 module requests link encryption but uses Just Works without MITM protection, stores bonds in ordinary NVS, and is not connected end-to-end to a C6 UART telemetry sender.
+- Backend telemetry does not yet carry the same explicit voltage/current/temperature validity flags as the BLE telemetry schema. PR #10 contains a draft migration 010 and ±2,000 A API/database range update; it is not integrated into this audit branch. The hardware current rating is not established by that software range.
+- MQTT is a contract only; WeChat/Android/iOS/admin applications are scope documents rather than implemented clients. Device key generation, secure-element provisioning and production enrollment remain incomplete.
+- OTA slots are reserved, but runtime OTA, image signing, secure boot, flash encryption, key lifecycle and eFuse provisioning are not enabled. No production OTA/security-fuse validation exists.
+- CI has no coverage report, C static-analysis/fuzzing gate or SBOM/signature publication. Docker/ESP-IDF image tags remain mutable. All branches are currently unprotected; main has no scheduled workflows. These repository-policy changes were not made because they alter default-branch enforcement/automation.
+
+### Next engineering priorities
+1. Continue syncing and validating PR #9/#10 against the current audit head without force-pushing or merging PRs.
+2. Resolve the telemetry validity and current-range contract before enabling cloud ingestion from firmware.
+3. Freeze the shunt, current envelope, automotive-qualified sensor/power components and electrical protection design before any actuator implementation.
+4. Specify and validate engine-off qualification, independent hardware interlock and physical actuator feedback with bench/HIL evidence.
+5. Complete C6-to-C3 UART integration and a production-grade BLE identity/pairing/provisioning model.
+6. Add coverage, sanitizers/static analysis, SBOM and immutable container-image references; enable main-branch schedules/protection only after explicit repository-policy approval.
+
+No hardware/HIL/vehicle/EMC certification, production OTA, signing, eFuse or production-device validation is claimed.
