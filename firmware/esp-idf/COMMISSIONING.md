@@ -10,6 +10,7 @@
 ## Default build is safe monitor-only
 The checked-in defaults and Kconfig defaults enforce:
 - `CONFIG_SBP_PROTECTION_ENABLE` disabled; the ESP32-C6 application also rejects an enabled value at compile time
+- INA228 CONFIG.ADCRANGE is read back as 0 (±163.84 mV; 312.5 nV/LSB), and ADC_CONFIG is read back as 0xFB68 before current data is accepted
 - `CONFIG_SBP_SHUNT_MICRO_OHM=0`
 - 30-second low-voltage and recovery qualification windows
 - Secure Boot, Flash Encryption, NVS Encryption, application rollback and anti-rollback options remain disabled in the engineering build; CI checks these defaults

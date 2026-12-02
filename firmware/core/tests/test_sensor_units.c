@@ -16,6 +16,9 @@ int main(void) {
     volts = 123.0f;
     assert(!sbp_ina228_bus_voltage_v(307201U << 4U, &volts));
     assert(volts == 123.0f);
+    /* A zero-volt battery-sense result is not a valid protection sample. */
+    assert(!sbp_ina228_bus_voltage_v(0U, &volts));
+    assert(volts == 123.0f);
     assert(!sbp_ina228_bus_voltage_v(0xFFFFFFU, &volts));
     assert(volts == 123.0f);
     assert(!sbp_ina228_bus_voltage_v(0x1000000U, &volts));

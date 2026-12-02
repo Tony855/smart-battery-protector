@@ -46,6 +46,12 @@ assert re.search(
     r"#if\s+CONFIG_SBP_PROTECTION_ENABLE\s*\n#error\s+\"[^\"]*monitor-only[^\"]*\"\s*\n#endif",
     app_main,
 ), "ESP32-C6 application must reject protection-enable builds at compile time"
+assert "INA228_CONFIG_ADCRANGE_MASK 0x0010U" in app_main
+assert re.search(
+    r"read_u16\(ina228, INA228_CONFIG_REGISTER, &ina_config\)[\s\S]*?"
+    r"\(ina_config & INA228_CONFIG_ADCRANGE_MASK\) != 0U",
+    app_main,
+), "INA228 ADCRANGE=0 must be verified before current scaling is trusted"
 assert r'\"pe\":%s}' in source
 assert 'protection_enabled ? "true" : "false"' in source
 assert re.search(r"sbp_ble_publish\([\s\S]*?config\.protection_enabled\);", app_main)

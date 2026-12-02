@@ -25,10 +25,14 @@ def _host_is_remote(value: str | None) -> bool:
 
 
 def _dsn_is_remote(params: dict[str, str]) -> bool:
+    # libpq fills omitted connection parameters from the environment. Inspect
+    # those effective host selectors too, or a hostless DSN can bypass TLS checks.
+    host = params.get("host") or os.getenv("PGHOST")
+    hostaddr = params.get("hostaddr") or os.getenv("PGHOSTADDR")
     return (
-        _host_is_remote(params.get("host"))
-        or _host_is_remote(params.get("hostaddr"))
-        or bool(params.get("service"))
+        _host_is_remote(host)
+        or _host_is_remote(hostaddr)
+        or bool(params.get("service") or os.getenv("PGSERVICE"))
     )
 
 

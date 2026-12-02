@@ -12,6 +12,28 @@ def test_remote_postgres_dsn_requires_verify_full(monkeypatch):
     assert called == []
 
 
+def test_hostless_dsn_uses_remote_pg_host_environment_for_tls_policy(monkeypatch):
+    monkeypatch.setenv("SBP_DATABASE_URL", "postgresql:///sbp")
+    monkeypatch.setenv("PGHOST", "db.example.test")
+    monkeypatch.delenv("PGHOSTADDR", raising=False)
+    monkeypatch.delenv("PGSERVICE", raising=False)
+    called = []
+    monkeypatch.setattr(runtime.psycopg, "connect", lambda *args, **kwargs: called.append((args, kwargs)))
+    with pytest.raises(RuntimeError, match="remote_database_requires_sslmode_verify_full"):
+        runtime.database_connection()
+    assert called == []
+
+
+def test_hostless_dsn_accepts_verified_remote_pg_host_environment(monkeypatch):
+    monkeypatch.setenv("SBP_DATABASE_URL", "postgresql:///sbp?sslmode=verify-full")
+    monkeypatch.setenv("PGHOST", "db.example.test")
+    monkeypatch.delenv("PGHOSTADDR", raising=False)
+    monkeypatch.delenv("PGSERVICE", raising=False)
+    sentinel = object()
+    monkeypatch.setattr(runtime.psycopg, "connect", lambda *args, **kwargs: sentinel)
+    assert runtime.database_connection() is sentinel
+
+
 def test_remote_postgres_dsn_accepts_verify_full(monkeypatch):
     monkeypatch.setenv(
         "SBP_DATABASE_URL",

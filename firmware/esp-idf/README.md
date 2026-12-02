@@ -28,6 +28,6 @@ idf.py build
 2. Implement and validate the automotive protected power supply and isolated IGN/feedback input circuits before connecting vehicle signals.
 3. Configure calibrated protection thresholds only after battery chemistry, capacity, vehicle envelope and thermal testing are known.
 4. Keep actuator output disabled. No contactor/MOSFET gate driver or high-current path is implemented by this board.
-5. Confirm the INA228 ADC range and register configuration against the selected shunt before current measurements are used for protection.
+5. INA228 CONFIG.ADCRANGE must read back as 0 (±163.84 mV; 312.5 nV/LSB); ADC_CONFIG must read back as 0xFB68 before current data is accepted.
 
 This app is an engineering bring-up shell, not road-vehicle firmware.
