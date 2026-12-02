@@ -18,6 +18,7 @@ def _authorized_device(cursor, subject: str, serial_number: str) -> int:
           JOIN users u ON u.id=b.user_id
          WHERE d.serial_number=%s AND u.auth_subject=%s AND u.status='active'
          LIMIT 1
+         FOR SHARE OF b, u, d
         """,
         (serial_number, subject),
     )

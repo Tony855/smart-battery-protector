@@ -201,3 +201,14 @@ No hardware/HIL/vehicle/EMC certification, production OTA, signing, eFuse or pro
 6. Add coverage, sanitizers/static analysis, SBOM and immutable image digests; repository-wide branch-protection and default-branch schedule changes remain approval-gated.
 
 No hardware, HIL, vehicle, EMC, thermal, certification, production OTA, signing, eFuse or production-device verification is claimed.
+
+
+## Daily full-project audit update — 2026-12-02 (Batch 54 baseline)
+
+- `main` remains at `cc309fa69e49dab4ca53a8c71ee8c73524bcb95c`; the audit branch baseline before Batch 54 is `05fd6e021dff8e0a9b2b15736075bbbb426f38b7`. PR #8 remains open and unmerged.
+- At baseline head `05fd6e021dff8e0a9b2b15736075bbbb426f38b7`, PR #8 Backend run 46790744976 passed 94 tests, dependency audit, OpenAPI validation and container build; Firmware run 46790744801 passed all 6 portable C tests, ESP-IDF 5.4 build, partition/default checks and uploaded the engineering artifact; Host Safety run 46790744768 passed 1/1 test.
+- Main has no check-run/status evidence for this audit head; branch protection is not enabled. PR #9 and #10 remain draft and are not merged.
+- Batch 54 addresses three fail-closed backend gaps: revoked credentials with a stale `active` status are now rejected when `revoked_at` is set; read APIs hold shared row locks across authorization and data retrieval to serialize concurrent membership/user/device revocation; API telemetry rejects zero/negative voltage values because the INA228 conversion treats 0 V as invalid.
+- OpenAPI and API contract text now describe positive voltage validation and PostgreSQL+Redis readiness. A database-level positive-voltage constraint is still pending a separately numbered migration; PR #10 already contains a competing migration 010, so this batch deliberately does not introduce a conflicting migration or alter the unapproved current-range proposal.
+- The BLE-to-cloud sensor-validity mapping, current-range decision (API/database ±1,000 A vs firmware software ceiling ±2,000 A), end-to-end C6↔C3 UART integration, BLE MITM/device identity, and production credential lifecycle remain open.
+- Hardware/electrical design, physical actuator path, NVS power-cut/endurance, HIL/vehicle/EMC/thermal tests, signed production OTA, Secure Boot/Flash Encryption/NVS Encryption and eFuse behavior remain unverified or unimplemented.

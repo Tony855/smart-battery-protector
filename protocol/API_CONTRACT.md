@@ -24,10 +24,10 @@ These routes require an OIDC bearer token. Owners can add admins/viewers; admins
 
 ## Operations
 - `GET /health/live`
-- `GET /health/ready`
+- `GET /health/ready` — readiness requires both PostgreSQL and Redis; liveness is independent of these dependencies.
 
 ## Units and validation
-- `battery_voltage_v`: volts (V), up to 0.001 V resolution.
+- `battery_voltage_v`: volts (V), `0 < value <= 60`, up to 0.001 V resolution; zero is an invalid sensor reading, not a valid battery measurement.
 - `battery_current_a`: signed amperes (A), up to 0.001 A resolution.
 - `temperature_deci_c`: integer count of 0.1°C; 253 means 25.3°C. Accepted TMP117 range is -550 through +1500 deci-°C (-55.0°C to +150.0°C).
 - `system_voltage_class`: 12, 24, or null when classification is UNKNOWN.

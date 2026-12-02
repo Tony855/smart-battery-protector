@@ -28,6 +28,7 @@ def load_active_device_credential(
                   JOIN devices AS d ON d.id = dc.device_id
                  WHERE dc.key_id = %s
                    AND dc.credential_status = 'active'
+                   AND dc.revoked_at IS NULL
                    AND dc.public_key_algorithm = 'ed25519'
                    AND dc.signature_algorithm = 'ed25519'
                    AND d.lifecycle_status = 'active'

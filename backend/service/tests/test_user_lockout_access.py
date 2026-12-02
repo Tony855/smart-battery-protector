@@ -45,6 +45,7 @@ def test_device_data_authorization_requires_active_user_status():
         _authorized_device(cursor, "locked-subject", "SBP-000001")
     assert exc.value.status_code == 404
     assert "u.status='active'" in cursor.query
+    assert "FOR SHARE OF b, u, d" in cursor.query
 
 
 def test_member_management_role_lookup_requires_active_user_status():

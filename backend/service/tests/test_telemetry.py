@@ -35,6 +35,8 @@ def test_telemetry_temperature_matches_tmp117_measurement_envelope():
 
 
 @pytest.mark.parametrize("overrides", [
+    {"battery_voltage_v": 0},
+    {"battery_voltage_v": -0.001},
     {"battery_voltage_v": 60.001},
     {"battery_current_a": 1000.001},
     {"temperature_deci_c": 1501},
