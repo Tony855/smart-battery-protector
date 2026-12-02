@@ -25,10 +25,12 @@
 - Device event insert, device last-seen update and associated audit row commit in one PostgreSQL transaction; audit failure rolls back the event transaction.
 - BLE protocol validator checks the voltage-class enum against the C header and both client-facing BLE documents.
 - Standalone audit writer preserves validation-before-database-access while supporting cursor-scoped transactional audit inserts.
-- Owner/admin member-list GET uses a read-compatible shared row lock (`FOR SHARE OF b, u, d`) to prevent concurrent revocation races; member mutations retain exclusive row locks.
+- Owner/admin member-list GET and device status/event/telemetry reads use read-compatible shared row locks (`FOR SHARE OF b, u, d`) to prevent concurrent revocation races; member mutations retain exclusive row locks.
+- Device credential lookup now rejects any row with `revoked_at` set even if `credential_status` is stale; telemetry API rejects zero/negative voltage; event/telemetry timestamps reject values more than 5 minutes ahead of server time.
+- Controller configuration now requires a positive maximum-temperature threshold when protection is enabled; Kconfig uses 0 as the disabled default to match persistent-record validation.
 
-## Branch / validation state (checked 2026-11-30)
-- Main: `cc309fa69e49dab4ca53a8c71ee8c73524bcb95c`; audit branch: `audit/2026-11-20-safety-hardening`.
+## Branch / validation state (checked 2026-12-02)
+- Main: `cc309fa69e49dab4ca53a8c71ee8c73524bcb95c`; audit branch code head after Batch 55: `8a20d7c239208403cc4dc029853117fa73a9db79`.
 - Before Batch 48, audit HEAD `41eb17773027371f35e41fdf15b19763bde09c5c` had three completed successful PR workflow runs: Host Safety 46333835665, Backend 46333835662 and Firmware 46333835668.
 - Backend run 46333835662: 83 tests passed, pip-audit passed, OpenAPI validation passed and Docker build passed; one non-failing warning remains.
 - Firmware run 46333835668: partition/BLE validation, CMake, portable C build, CTest, ESP-IDF 5.4 build, OTA slot-size check, safe commissioning defaults and artifact upload all succeeded.
@@ -38,9 +40,9 @@
 - Batch 48 updated firmware workflow concurrency to key on `github.head_ref || github.ref_name`, so push and pull_request events for the same source branch share a concurrency group. This should avoid duplicate same-branch firmware builds while retaining CI coverage.
 - Batch 48 workflow change commit: `4b2f563ba3b7ceec2258c2cd4bba78f7fd35745d`; batch documentation commit: `a33bda72e42b3350a58f24e454f3c2c1815cb4e4`.
 - A new CI run for the Batch 48 workflow change is required. The successful runs above validate the parent commit, not the changed workflow.
-- Rulesets API previously returned an empty array. Branch-protection endpoint returned 403 Resource not accessible by integration; protection/required-check enforcement remains unconfirmed.
+- Branch listing reports `protected=false` for all four branches; rulesets API is empty and the branch-protection endpoint returns 403 to this integration. Required-check enforcement is not enabled/confirmed.
 - Main's current SHA has no Check Runs or commit status contexts.
-- Main daily schedules are not confirmed active. GitHub scheduled workflows execute from the default branch; PR schedules do not activate them on main.
+- Main workflow files contain no schedule triggers. Daily schedules exist on the audit branch but GitHub executes scheduled workflows only from the default branch, so repository-native daily schedules are inactive on main.
 
 ## Audit batches
 - Batch 27 added NVS size-query, data-read and post-commit readback failure injection. Host mocks are not physical flash power-cut evidence.
@@ -220,3 +222,14 @@ No hardware, HIL, vehicle, EMC, thermal, certification, production OTA, signing,
 - Firmware run 46792495583: success; all 6 portable C tests passed, ESP-IDF 5.4.5 build passed, partition/safe-default checks passed. App image 670,752 / 1,900,544 bytes (35.3%).
 - Host Safety run 46792495718: success; 1/1 test passed.
 - Engineering artifact 15562975892: 422,100-byte ZIP, SHA-256 `7e6906f89d4a1cd93ad92d59e2109d3f0281c9e5567054c5bca54f8c3e2d2153`; ESP32-C6 image 670,752 bytes. Flash arguments mark bootloader, app, partition table and OTA data as unencrypted. Artifact was inspected, not flashed or released.
+
+
+## Daily full-project audit update — 2026-12-02 (Batch 55 validation)
+
+- Batch 55 code head: `8a20d7c239208403cc4dc029853117fa73a9db79`. The follow-up documentation commit records these results without changing runtime code.
+- Backend run 46793385801: success; 103 tests passed, strict pip-audit passed, OpenAPI YAML validation passed, and API Docker build passed. One non-failing Starlette TestClient/httpx deprecation warning remains.
+- Firmware run 46793385641: success; 6/6 portable C tests passed, ESP-IDF 5.4.5 build passed, 4 MiB/two-slot partition validation and commissioning-safe-default checks passed.
+- Host Safety run 46793385717: success; 1/1 test passed.
+- Firmware artifact 15561229598: 422,087-byte ZIP; SHA-256 `51c439e943fbbcb4fd0d8b2642b5dee4a2047fb55c87790ff13f8821807c3956`; ESP32-C6 app image 670,752 / 1,900,544 bytes (35.3%). Flash metadata marks all images unencrypted. Artifact inspected only; not flashed or released.
+- Latest audit-branch check runs are all successful; combined commit status contexts remain empty. PR #8 is open, non-draft and mergeable-clean; no merge was performed. PR #9 and #10 remain draft/dirty and unmerged.
+- Main remains at `cc309fa69e49dab4ca53a8c71ee8c73524bcb95c` with no check runs or commit statuses for that head. All four branches report unprotected. No production DB, credentials, devices, eFuse or OTA operations were used.
