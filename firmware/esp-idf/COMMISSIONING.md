@@ -9,7 +9,7 @@
 
 ## Default build is safe monitor-only
 The checked-in defaults and Kconfig defaults enforce:
-- `CONFIG_SBP_PROTECTION_ENABLE` disabled
+- `CONFIG_SBP_PROTECTION_ENABLE` disabled; the ESP32-C6 application also rejects an enabled value at compile time
 - `CONFIG_SBP_SHUNT_MICRO_OHM=0`
 - 30-second low-voltage and recovery qualification windows
 - Secure Boot, Flash Encryption, NVS Encryption, application rollback and anti-rollback options remain disabled in the engineering build; CI checks these defaults
@@ -36,7 +36,11 @@ Under **Smart Battery Protector**, configure:
 
 The firmware waits for a stable 10-second 12V/24V classification before enabling a matching threshold set. Preliminary classification windows are 9.0–16.5V for 12V and 18.0–33.0V for 24V; outside those windows remains UNKNOWN. These windows require validation against the final vehicle and battery envelope.
 
-If any required threshold is absent or inconsistent, the firmware stays monitor-only. Even if a configuration record is present, this build does not apply it to the protection controller. The NVS save API is not exposed over BLE or MQTT. No physical actuator output driver exists in this build.
+The compile-time guard prevents the ESP32-C6 application from enabling protection decision
+logic until the actuator hardware, independent safety chain, class-specific thresholds,
+calibration, HIL evidence and release review are complete. A valid NVS record remains
+diagnostic only and is not applied. The NVS save API is not exposed over BLE or MQTT.
+No physical actuator output driver exists in this build.
 
 ## Actuator release gate
 Do not add or enable an actuator output driver on a prototype or vehicle until:

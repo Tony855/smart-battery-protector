@@ -29,6 +29,9 @@
 #ifndef CONFIG_SBP_PROTECTION_ENABLE
 #define CONFIG_SBP_PROTECTION_ENABLE 0
 #endif
+#if CONFIG_SBP_PROTECTION_ENABLE
+#error "SBP ESP32-C6 application is monitor-only; protection logic cannot be enabled before actuator hardware and safety validation"
+#endif
 #ifndef CONFIG_SBP_PRODUCT_MAIN_POWER
 #define CONFIG_SBP_PRODUCT_MAIN_POWER 0
 #endif

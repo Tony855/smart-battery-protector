@@ -42,6 +42,10 @@ assert diagnostics == {"v": 1, "rr": 0, "nv": 0, "sn": 0, "mo": 0, "rf": 19, "cg
 
 source = SOURCE.read_text(encoding="utf-8")
 app_main = APP_MAIN.read_text(encoding="utf-8")
+assert re.search(
+    r"#if\s+CONFIG_SBP_PROTECTION_ENABLE\s*\n#error\s+\"[^\"]*monitor-only[^\"]*\"\s*\n#endif",
+    app_main,
+), "ESP32-C6 application must reject protection-enable builds at compile time"
 assert r'\"pe\":%s}' in source
 assert 'protection_enabled ? "true" : "false"' in source
 assert re.search(r"sbp_ble_publish\([\s\S]*?config\.protection_enabled\);", app_main)

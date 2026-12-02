@@ -32,7 +32,7 @@ The backend database is PostgreSQL 15+. MariaDB is no longer the supported runti
 ## Engineering implementation status
 - PostgreSQL backend includes OIDC user authentication, owner/member-scoped device APIs, Ed25519-signed event/telemetry ingestion, Redis rate limiting and replay protection. Remote identity/database/cache transports now enforce TLS verification.
 - Portable C protection core includes low-voltage qualification, recovery delay, engine-state interlock, fault lock and defensive input validation. INA228/TMP117 conversion helpers include sensor-validity checks and host tests.
-- ESP32-C6 ESP-IDF application reads INA228/TMP117 and exposes read-only BLE GATT telemetry plus structured boot diagnostics. It remains monitor-only; physical switching is disabled and no actuator driver is implemented.
+- ESP32-C6 ESP-IDF application reads INA228/TMP117 and exposes read-only BLE GATT telemetry plus structured boot diagnostics. It remains monitor-only; a compile-time guard rejects attempts to enable protection logic, physical switching is disabled and no actuator driver is implemented.
 - NVS dual-slot configuration journaling is implemented and host-tested, but persisted settings are not yet part of a production commissioning flow.
 - Rev A BOM, connector pinout, functional schematic description, SVG concept and KiCad mechanical floorplan template are present.
 - The KiCad file is not yet an electrical/routed PCB. Native schematic, footprints, copper routing, ERC/DRC, Gerbers and drill files are not released.

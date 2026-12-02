@@ -16,6 +16,7 @@ idf.py build
 - Engine-state interface uses two isolated logic inputs: ENGINE_VALID (GPIO21) and ENGINE_RUNNING (GPIO20). If VALID is low, engine state is UNKNOWN.
 - Actuator feedback uses GPIO18 for state and GPIO19 for validity; validity low/open-wire means UNKNOWN.
 - GPIO14 is reserved for a future external actuator interface and is never driven by this firmware build.
+- `CONFIG_SBP_PROTECTION_ENABLE=y` is rejected at compile time; this application cannot leave monitor-only mode until the actuator hardware and independent safety chain pass the release gates.
 - BLE GATT exposes versioned compact JSON telemetry (protocol v1) with per-sensor validity flags, a sample sequence, engine/controller state and 12V/24V classification.
 - A separate boot-diagnostics characteristic exposes reset reason, NVS load state, detailed I2C/INA228/TMP117 initialization failure categories, monitor-only reason flags and configuration generation. It is READ only; see `docs/BLE_TELEMETRY.md`.
 - BLE advertises as SBP-CTRL; telemetry is READ/NOTIFY and boot diagnostics is READ only. No remote command, configuration-write or OTA characteristic exists.
