@@ -11,11 +11,11 @@ def validate_device_timestamp(
     value: datetime, *, now: datetime | None = None
 ) -> datetime:
     """Allow buffered past data but reject device clocks more than 5 minutes ahead."""
-    if value.tzinfo is None:
-        return value
     current = now or datetime.now(timezone.utc)
     if current.tzinfo is None:
         raise ValueError("validation_clock_must_be_timezone_aware")
+    if value.tzinfo is None:
+        return value
     if value.astimezone(timezone.utc) > (
         current.astimezone(timezone.utc)
         + timedelta(seconds=MAX_DEVICE_TIMESTAMP_FUTURE_SKEW_SECONDS)
