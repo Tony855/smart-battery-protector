@@ -22,6 +22,8 @@ Status: behavioral specification draft; not production safety approval.
 5. Sensor implausibility blocks automatic decisions.
 6. Automatic and manual recovery both obey the same interlocks.
 7. Actuator command and physical feedback must be compared; mismatch creates a fault.
+8. A logical `DISCONNECTED` state is not proof that the physical power path is open. Recovery is prohibited until OPEN feedback is confirmed within a hardware-approved timeout.
+9. Every physical opening request must satisfy a SKU-specific DC interruption voltage/current/load envelope; a continuous-current limit is not a DC breaking rating.
 
 ## Required tests
 State transition coverage, boundary values, sensor open/short, stuck actuator, feedback mismatch, reset injection, comms loss, OTA interruption and engine-state uncertainty.
@@ -34,3 +36,7 @@ The current firmware helper samples the INA228 bus voltage for 10 seconds and lo
 - Once 12V or 24V is locked, runtime voltage changes do not switch the class.
 
 These are conservative bring-up windows, not approved vehicle operating limits. Validate against battery chemistry, charging systems, cold cranking, alternator regulation and transient profiles before production. Unknown classification must keep protection thresholds disabled.
+
+
+## Current implementation gap
+The portable core currently uses `SBP_STATE_DISCONNECTED` as a logical state and emits requests; the ESP32-C6 application does not drive an actuator. A future actuator integration must split request/pending/confirmed states, implement a reviewed feedback timeout and mismatch fault, and enforce the validated DC interruption envelope before any physical output is enabled.

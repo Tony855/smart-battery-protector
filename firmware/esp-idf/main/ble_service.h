@@ -9,5 +9,6 @@ void sbp_ble_publish_diagnostics(const sbp_boot_diagnostics_t *diagnostics);
 void sbp_ble_publish(float voltage_v, bool voltage_valid,
                      float current_a, bool current_valid,
                      int16_t temperature_deci_c, bool temperature_valid,
-                     int engine_state, int controller_state, int voltage_class);
+                     int engine_state, int controller_state, int voltage_class,
+                     bool protection_enabled);
 #endif

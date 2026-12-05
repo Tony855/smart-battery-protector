@@ -40,7 +40,8 @@ uint32_t sbp_config_record_crc32(const uint8_t *data, size_t length) {
 }
 
 bool sbp_config_record_is_valid(const sbp_config_record_t *r) {
-    if (r == NULL || r->variant > 1U) return false;
+    /* Generation zero is reserved for "no commissioned record" diagnostics. */
+    if (r == NULL || r->generation == 0U || r->variant > 1U) return false;
     if (r->low_voltage_qualify_ms < 1000U ||
         r->low_voltage_qualify_ms > 600000U ||
         r->recovery_qualify_ms < 1000U ||
