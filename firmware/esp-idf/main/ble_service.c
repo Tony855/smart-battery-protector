@@ -19,8 +19,8 @@ static const char *TAG = "sbp_ble";
 static uint8_t own_addr_type;
 static uint16_t telemetry_value_handle;
 static uint16_t diagnostics_value_handle;
-static char diagnostics_json[128] = "{\"v\":1,\"status\":\"not_ready\"}";
-static char telemetry_json[320] = "{\"schema_version\":1,\"status\":\"booting\"}";
+static char diagnostics_json[128] = "{\"v\":1,\"rr\":0,\"nv\":0,\"sn\":0,\"mo\":0,\"rf\":19,\"cg\":0}";
+static char telemetry_json[320] = "{\"v\":1,\"n\":0,\"bv\":null,\"vv\":false,\"ba\":null,\"av\":false,\"tc\":null,\"tv\":false,\"e\":0,\"s\":0,\"vc\":0,\"pe\":false}";
 static portMUX_TYPE telemetry_mux = portMUX_INITIALIZER_UNLOCKED;
 
 static const ble_uuid128_t service_uuid =
@@ -200,7 +200,8 @@ void sbp_ble_publish_diagnostics(const sbp_boot_diagnostics_t *diagnostics) {
 void sbp_ble_publish(float voltage_v, bool voltage_valid,
                      float current_a, bool current_valid,
                      int16_t temperature_deci_c, bool temperature_valid,
-                     int engine_state, int controller_state, int voltage_class) {
+                     int engine_state, int controller_state, int voltage_class,
+                     bool protection_enabled) {
     char json[sizeof(telemetry_json)];
     char voltage_text[24];
     char current_text[24];
@@ -216,11 +217,12 @@ void sbp_ble_publish(float voltage_v, bool voltage_valid,
     int length = snprintf(json, sizeof(json),
         "{\"v\":1,\"n\":%lu,\"bv\":%s,\"vv\":%s,"
         "\"ba\":%s,\"av\":%s,\"tc\":%s,\"tv\":%s,"
-        "\"e\":%d,\"s\":%d,\"vc\":%d,\"pe\":false}",
+        "\"e\":%d,\"s\":%d,\"vc\":%d,\"pe\":%s}",
         (unsigned long)sequence, voltage_text, voltage_valid ? "true" : "false",
         current_text, current_valid ? "true" : "false",
         temperature_text, temperature_valid ? "true" : "false",
-        engine_state, controller_state, voltage_class);
+        engine_state, controller_state, voltage_class,
+        protection_enabled ? "true" : "false");
     if (length < 0 || (size_t)length >= sizeof(json)) return;
     portENTER_CRITICAL(&telemetry_mux);
     memcpy(telemetry_json, json, (size_t)length + 1U);

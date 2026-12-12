@@ -43,6 +43,10 @@ int main(void) {
     assert(!sbp_config_record_decode(bytes, sizeof(bytes) - 1U, &decoded));
 
     original = sample();
+    original.generation = 0U;
+    assert(!sbp_config_record_encode(&original, bytes));
+
+    original = sample();
     original.recovery_voltage_12v_mv = original.low_voltage_12v_mv;
     assert(!sbp_config_record_encode(&original, bytes));
 
