@@ -29,6 +29,9 @@
 #ifndef CONFIG_SBP_PROTECTION_ENABLE
 #define CONFIG_SBP_PROTECTION_ENABLE 0
 #endif
+#if CONFIG_SBP_PROTECTION_ENABLE
+#error "SBP ESP32-C6 application is monitor-only; protection logic cannot be enabled before actuator hardware and safety validation"
+#endif
 #ifndef CONFIG_SBP_PRODUCT_MAIN_POWER
 #define CONFIG_SBP_PRODUCT_MAIN_POWER 0
 #endif
@@ -42,6 +45,7 @@
 #define INA228_ADDRESS 0x40U
 #define TMP117_ADDRESS 0x48U
 #define INA228_CONFIG_REGISTER 0x00U
+#define INA228_CONFIG_ADCRANGE_MASK 0x0010U
 #define INA228_ADC_CONFIG_REGISTER 0x01U
 #define INA228_MANUFACTURER_ID_REGISTER 0x3EU
 #define INA228_DEVICE_ID_REGISTER 0x3FU
@@ -155,6 +159,12 @@ static esp_err_t init_i2c(uint8_t *diagnostic_state) {
     if (write_u16(ina228, INA228_CONFIG_REGISTER, 0x0000U) != ESP_OK ||
         write_u16(ina228, INA228_ADC_CONFIG_REGISTER, 0xFB68U) != ESP_OK) {
         ESP_LOGE(TAG, "INA228 ADC configuration write failed");
+        return ESP_FAIL;
+    }
+    uint16_t ina_config_reg = 0xFFFFU;
+    if (read_u16(ina228, INA228_CONFIG_REGISTER, &ina_config_reg) != ESP_OK ||
+        (ina_config_reg & INA228_CONFIG_ADCRANGE_MASK) != 0U) {
+        ESP_LOGE(TAG, "INA228 ADCRANGE readback mismatch: CONFIG=0x%04x", ina_config_reg);
         return ESP_FAIL;
     }
     uint16_t adc_config = 0U;
@@ -330,7 +340,9 @@ void app_main(void) {
             &controller, &config, &measurements, SBP_REQUEST_NONE, now_ms);
 
         sbp_ble_publish(voltage_v, voltage_ok, current_a, current_ok,
-                        temperature_deci_c, temp_ok, (int)measurements.engine, (int)output.state, (int)voltage_class);
+                        temperature_deci_c, temp_ok, (int)measurements.engine,
+                        (int)output.state, (int)voltage_class,
+                        config.protection_enabled);
 
         if (voltage_ok && temp_ok) {
             if (current_ok) {

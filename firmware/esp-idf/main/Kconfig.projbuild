@@ -17,8 +17,9 @@ menu "Smart Battery Protector"
         bool "Enable protection decision logic after commissioning"
         default n
         help
-            Disabled by default. Requires complete per-voltage thresholds and a calibrated shunt.
-            Does not enable a physical actuator output.
+            Reserved for a future reviewed release. The current ESP32-C6 application is
+            monitor-only and intentionally fails compilation if this option is enabled.
+            No physical actuator driver or independent safety chain is implemented.
 
     config SBP_LOW_VOLTAGE_12V_MV
         int "12V low-voltage threshold (mV)"
@@ -46,8 +47,8 @@ menu "Smart Battery Protector"
         default 0
 
     config SBP_MAX_TEMPERATURE_DECI_C
-        int "Maximum temperature (0.1°C units)"
-        range -400 1500
+        int "Maximum temperature (0.1°C units; 0 disables protection)"
+        range 0 1500
         default 0
 
     config SBP_LOW_VOLTAGE_QUALIFY_MS
