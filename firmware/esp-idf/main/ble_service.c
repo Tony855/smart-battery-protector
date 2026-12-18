@@ -1,5 +1,6 @@
 #include "ble_service.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -206,9 +207,13 @@ void sbp_ble_publish(float voltage_v, bool voltage_valid,
     char voltage_text[24];
     char current_text[24];
     char temperature_text[16];
-    if (voltage_valid) (void)snprintf(voltage_text, sizeof(voltage_text), "%.3f", (double)voltage_v);
+    /* JSON has no NaN/Infinity literals. Never trust a caller's validity bit
+       without independently checking the floating-point payload. */
+    const bool voltage_is_valid = voltage_valid && isfinite(voltage_v);
+    const bool current_is_valid = current_valid && isfinite(current_a);
+    if (voltage_is_valid) (void)snprintf(voltage_text, sizeof(voltage_text), "%.3f", (double)voltage_v);
     else (void)snprintf(voltage_text, sizeof(voltage_text), "null");
-    if (current_valid) (void)snprintf(current_text, sizeof(current_text), "%.3f", (double)current_a);
+    if (current_is_valid) (void)snprintf(current_text, sizeof(current_text), "%.3f", (double)current_a);
     else (void)snprintf(current_text, sizeof(current_text), "null");
     if (temperature_valid) (void)snprintf(temperature_text, sizeof(temperature_text), "%d", (int)temperature_deci_c);
     else (void)snprintf(temperature_text, sizeof(temperature_text), "null");
@@ -218,8 +223,8 @@ void sbp_ble_publish(float voltage_v, bool voltage_valid,
         "{\"v\":1,\"n\":%lu,\"bv\":%s,\"vv\":%s,"
         "\"ba\":%s,\"av\":%s,\"tc\":%s,\"tv\":%s,"
         "\"e\":%d,\"s\":%d,\"vc\":%d,\"pe\":%s}",
-        (unsigned long)sequence, voltage_text, voltage_valid ? "true" : "false",
-        current_text, current_valid ? "true" : "false",
+        (unsigned long)sequence, voltage_text, voltage_is_valid ? "true" : "false",
+        current_text, current_is_valid ? "true" : "false",
         temperature_text, temperature_valid ? "true" : "false",
         engine_state, controller_state, voltage_class,
         protection_enabled ? "true" : "false");
